@@ -1,252 +1,727 @@
 /*
- * Wirtschaft zum Grünen Baum 2026 — Apps Script Backend
- * CLv0.089
+ * Wirtschaft zum Grünen Baum / Grüner Böög — Apps Script Backend
+ * CLv1.000 — Phase 1: Neue Datenstruktur (Kontakte + Event-Tabs)
  *
- * Sheet: 1u31CdcQt4BFJkpZDC5_ShIzkHcHh23bJBt2L8mTDOgc
+ * ACHTUNG: Komplett neue API. Alte Frontend-Calls (getAll, upsert, update)
+ * funktionieren NICHT mehr. Frontend-Umstellung in Phase 2.
  *
- * Spalten (1-indexiert):
- *   A=1  Timestamp
- *   B=2  Vorname
- *   C=3  Nachname
- *   D=4  Email
- *   E=5  Tel
- *   F=6  Begleitung Vorname
- *   G=7  Begleitung Nachname
- *   H=8  Anzahl Kinder
- *   I=9  Einladend
- *   J=10 Kommentar
- *   K=11 2025
- *   L=12 2026
+ * Datenmodell:
+ *   Tab "Kontakte"           — Stammdaten pro Person, event-unabhängig
+ *   Tab "Events"             — Registry aller Events (key, name, datum, aktiv)
+ *   Tab "Anmeldungen_<key>"  — pro Event+Jahr ein Tab mit Event-Daten
+ *   Tab "Settings"           — globale Settings
+ *   Tab "Settings_<key>"     — event-spezifische Settings
+ *   Tab "Wishes"             — Wunschliste (global)
+ *
+ * Sheet-Switch: USE_TEST_SHEET unten im Code, oder per
+ *   PropertiesService.getScriptProperties().setProperty('USE_TEST_SHEET','true')
+ * im Apps-Script-Editor überschreibbar (Project Settings > Script Properties).
  */
 
-const SHEET_ID       = '1u31CdcQt4BFJkpZDC5_ShIzkHcHh23bJBt2L8mTDOgc';
-const SHEET_NAME     = 'Anmeldungen GB';   // ggf. anpassen wenn das Tab anders heisst
-const SETTINGS_SHEET = 'Settings';         // 2. Tab für Key/Value-Einstellungen
-const HEADER_ROW     = 1;
-const SECRET_TOKEN   = 'oEmhvp6yDaS7XVAp3q2MyhsELMClhtq-';
+// ─── Konfiguration ────────────────────────────────────────────────────────
 
-const COL = {
-  timestamp:    1,
-  vorname:      2,
-  nachname:     3,
-  email:        4,
-  tel:          5,
-  b_vorname:    6,
-  b_nachname:   7,
-  kinder:       8,
-  einladend:    9,
-  kommentar:   10,
-  year_2025:   11,
-  year_2026:   12,
-  admin_notiz: 13,
+const SHEET_ID_PROD = '1u31CdcQt4BFJkpZDC5_ShIzkHcHh23bJBt2L8mTDOgc';
+const SHEET_ID_TEST = '1NP5llgg-jNO3E8qim9TCmtQKgnYi4fCL0FUJVWjSXaQ';
+const USE_TEST_SHEET_DEFAULT = true;  // ← Phase 1 baut gegen Test-Sheet
+
+const SECRET_TOKEN = 'oEmhvp6yDaS7XVAp3q2MyhsELMClhtq-';
+
+function getSheetId_() {
+  const override = PropertiesService.getScriptProperties().getProperty('USE_TEST_SHEET');
+  const useTest = (override !== null && override !== undefined && override !== '')
+    ? (override === 'true')
+    : USE_TEST_SHEET_DEFAULT;
+  return useTest ? SHEET_ID_TEST : SHEET_ID_PROD;
+}
+
+function openSheet_() {
+  return SpreadsheetApp.openById(getSheetId_());
+}
+
+// ─── Tab-Namen ────────────────────────────────────────────────────────────
+
+const TAB_KONTAKTE = 'Kontakte';
+const TAB_EVENTS   = 'Events';
+const TAB_SETTINGS = 'Settings';
+const TAB_WISHES   = 'Wishes';
+
+const SETTINGS_PREFIX   = 'Settings_';      // Settings_gb_2026
+const ANMELDUNGEN_PREFIX = 'Anmeldungen_';  // Anmeldungen_gb_2026
+
+// ─── Spalten ──────────────────────────────────────────────────────────────
+
+const K_COL = {
+  id:         1,  // A
+  vorname:    2,  // B
+  nachname:   3,  // C
+  mobile:     4,  // D
+  email:      5,  // E
+  admin_notiz:6,  // F
+  created:    7,  // G
 };
+const K_HEADERS = ['ID', 'Vorname', 'Nachname', 'Mobile', 'Email', 'Admin-Notiz', 'Erstellt'];
 
-// ─── Entry points ─────────────────────────────────────────────────────────
+const E_COL = {
+  contact_id:  1,  // A
+  status:      2,  // B
+  b_vorname:   3,  // C
+  b_nachname:  4,  // D
+  kinder:      5,  // E
+  einladend:   6,  // F
+  kommentar:   7,  // G
+  noshow:      8,  // H
+  updated:     9,  // I
+};
+const E_HEADERS = ['ContactID', 'Status', 'Begleitung Vorname', 'Begleitung Nachname',
+                   'Kinder', 'Einladend', 'Kommentar', 'Noshow', 'Letzte Änderung'];
+
+const EV_COL = {
+  key:      1,  // A — z.B. "gb_2026"
+  name:     2,  // B — z.B. "Grüner Baum 2026"
+  brand:    3,  // C — "gb" | "boog"
+  jahr:     4,  // D — 2026
+  datum:    5,  // E — Datum des Events
+  aktiv:    6,  // F — boolean (ist aktuell wählbar in Public?)
+};
+const EV_HEADERS = ['Key', 'Name', 'Brand', 'Jahr', 'Datum', 'Aktiv'];
+
+// ─── Entry Points ─────────────────────────────────────────────────────────
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
-  if (params.token !== SECRET_TOKEN) {
-    return jsonResponse({ ok: false, error: 'Unauthorized' });
+  if (params.token !== SECRET_TOKEN) return jsonResponse({ ok: false, error: 'Unauthorized' });
+
+  const action = params.action || '';
+  try {
+    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.000' });
+    if (action === 'listEvents')        return jsonResponse({ ok: true, events: listEvents_() });
+    if (action === 'getContactById')    return jsonResponse({ ok: true, contact: getContactById_(params.id) });
+    if (action === 'getContactByName')  return jsonResponse({ ok: true, contact: getContactByName_(params.vorname, params.nachname) });
+    if (action === 'getAllContacts')    return jsonResponse({ ok: true, contacts: getAllContacts_() });
+    if (action === 'getEventRows')      return jsonResponse({ ok: true, rows: getEventRows_(params.eventKey) });
+    if (action === 'getEventRow')       return jsonResponse({ ok: true, row: getEventRow_(params.eventKey, params.contactId) });
+    if (action === 'getSettings')       return jsonResponse({ ok: true, settings: getSettings_(params.eventKey) });
+    if (action === 'getWishes')         return jsonResponse({ ok: true, wishes: getAllWishes_() });
+    return jsonResponse({ ok: false, error: 'Unknown action: ' + action });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err), stack: err && err.stack });
   }
-  const action = params.action || 'getAll';
-  if (action === 'getAll')      return jsonResponse({ ok: true, rows: getAllRows() });
-  if (action === 'getSettings') return jsonResponse({ ok: true, settings: getAllSettings() });
-  if (action === 'getWishes')   return jsonResponse({ ok: true, wishes: getAllWishes() });
-  return jsonResponse({ ok: false, error: 'Unknown action: ' + action });
 }
 
 function doPost(e) {
   try {
-    const body   = JSON.parse(e.postData.contents);
-    if (body.token !== SECRET_TOKEN) {
-      return jsonResponse({ ok: false, error: 'Unauthorized' });
-    }
-    const action = body.action || 'insert';
+    const body = JSON.parse(e.postData.contents);
+    if (body.token !== SECRET_TOKEN) return jsonResponse({ ok: false, error: 'Unauthorized' });
 
-    if (action === 'update')     return handleUpdate(body);
-    if (action === 'delete')     return handleDelete(body);
-    if (action === 'setSetting') return handleSetSetting(body);
-    if (action === 'replaceAll') return handleReplaceAll(body);
-    if (action === 'addWish')    return handleAddWish(body);
-    return handleUpsert(body);
+    const action = body.action || '';
+    if (action === 'saveContactStammdaten') return handleSaveContact_(body);
+    if (action === 'deleteContact')         return handleDeleteContact_(body);
+    if (action === 'mergeContacts')         return handleMergeContacts_(body);
+    if (action === 'saveEventStatus')       return handleSaveEventStatus_(body);
+    if (action === 'setNoshow')             return handleSetNoshow_(body);
+    if (action === 'publicSubmit')          return handlePublicSubmit_(body);
+    if (action === 'setSetting')            return handleSetSetting_(body);
+    if (action === 'addWish')               return handleAddWish_(body);
+    if (action === 'createEvent')           return handleCreateEvent_(body);
+    if (action === 'replaceAllContacts')    return handleReplaceAllContacts_(body);
+    if (action === 'replaceAllEventRows')   return handleReplaceAllEventRows_(body);
+    return jsonResponse({ ok: false, error: 'Unknown action: ' + action });
   } catch (err) {
-    return jsonResponse({ ok: false, error: String(err) });
+    return jsonResponse({ ok: false, error: String(err), stack: err && err.stack });
   }
 }
 
-// ─── Handlers ─────────────────────────────────────────────────────────────
+// ─── Schema-Setup (idempotent, auch manuell aus Editor aufrufbar) ────────
 
-/*
- * Anmeldung/Absage vom Form oder manuelle Erfassung im Admin.
- * Sucht bestehende Zeile per Vor-/Nachname (case-insensitive). Wenn gefunden:
- * updated Felder + 2026-Status. Sonst neue Zeile unten anhängen.
- */
-function handleUpsert(data) {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
-  if (!sheet) return jsonResponse({ ok: false, error: 'Sheet "' + SHEET_NAME + '" nicht gefunden' });
+function setupSchema() {
+  const ss = openSheet_();
+  ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  ensureTab_(ss, TAB_EVENTS,   EV_HEADERS);
+  ensureTab_(ss, TAB_SETTINGS, ['Key', 'Value']);
+  ensureTab_(ss, TAB_WISHES,   ['Timestamp', 'Wish']);
+  return 'Schema OK on ' + ss.getName() + ' (' + getSheetId_() + ')';
+}
 
-  let status2026;
-  if (data.year_2026 !== undefined && data.year_2026 !== null) {
-    // Explizit gesetzter Wert (auch '' für Offen) wird 1:1 verwendet
-    status2026 = data.year_2026;
-  } else if (data.typ === 'Absage')            status2026 = 'Abgemeldet';
-  else if (data.typ === 'PNG')                 status2026 = 'PNG';
-  else if (data.typ === 'Einzuladen')          status2026 = 'Einzuladen';
-  else if (data.typ === 'Einladung gesendet')  status2026 = 'Einladung gesendet';
-  else if (data.typ === 'Offen')               status2026 = '';
-  else                                          status2026 = 'Angemeldet';
-  const vn = (data.vorname  || '').toString().trim();
-  const nn = (data.nachname || '').toString().trim();
-  const timestamp = data.timestamp || new Date().toLocaleString('de-CH');
+function ensureTab_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    return sheet;
+  }
+  // Header prüfen & bei Bedarf ergänzen
+  if (sheet.getLastColumn() < headers.length) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
 
-  // Suche nach passender Zeile
-  const lastRow = sheet.getLastRow();
-  let targetRow = -1;
-  if (lastRow > HEADER_ROW) {
-    const values = sheet.getRange(HEADER_ROW + 1, COL.vorname, lastRow - HEADER_ROW, 2).getValues();
-    for (let i = 0; i < values.length; i++) {
-      const rowVn = (values[i][0] || '').toString().trim().toLowerCase();
-      const rowNn = (values[i][1] || '').toString().trim().toLowerCase();
-      if (rowVn === vn.toLowerCase() && rowNn === nn.toLowerCase()) {
-        targetRow = HEADER_ROW + 1 + i;
-        break;
+function ensureEventTab_(eventKey) {
+  if (!eventKey) throw new Error('eventKey fehlt');
+  const ss = openSheet_();
+  // Event in Registry? sonst anlegen mit Minimaldaten
+  const evSheet = ensureTab_(ss, TAB_EVENTS, EV_HEADERS);
+  const hasEvent = listEvents_().some(e => e.key === eventKey);
+  if (!hasEvent) {
+    // Auto-parse "gb_2026" → brand=gb, jahr=2026
+    const m = eventKey.match(/^([a-z]+)_(\d{4})$/i);
+    const brand = m ? m[1].toLowerCase() : '';
+    const jahr  = m ? parseInt(m[2], 10) : '';
+    const name  = brand === 'gb' ? 'Grüner Baum ' + jahr
+                : brand === 'boog' ? 'Grüner Böög ' + jahr
+                : eventKey;
+    evSheet.appendRow([eventKey, name, brand, jahr, '', false]);
+  }
+  return ensureTab_(ss, ANMELDUNGEN_PREFIX + eventKey, E_HEADERS);
+}
+
+// ─── ID-Generator (8-char base62) ─────────────────────────────────────────
+
+const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+function generateId_() {
+  let id = '';
+  const bytes = new Array(8);
+  for (let i = 0; i < 8; i++) {
+    bytes[i] = Math.floor(Math.random() * 62);
+    id += B62.charAt(bytes[i]);
+  }
+  return id;
+}
+
+function generateUniqueId_(kontakteSheet) {
+  const last = kontakteSheet.getLastRow();
+  const existing = new Set();
+  if (last > 1) {
+    const ids = kontakteSheet.getRange(2, K_COL.id, last - 1, 1).getValues();
+    for (const r of ids) existing.add((r[0] || '').toString());
+  }
+  for (let tries = 0; tries < 100; tries++) {
+    const id = generateId_();
+    if (!existing.has(id)) return id;
+  }
+  throw new Error('ID-Generierung fehlgeschlagen nach 100 Versuchen');
+}
+
+// ─── Events (Registry) ────────────────────────────────────────────────────
+
+function listEvents_() {
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_EVENTS, EV_HEADERS);
+  const last = sheet.getLastRow();
+  if (last <= 1) return [];
+  const data = sheet.getRange(2, 1, last - 1, EV_HEADERS.length).getValues();
+  return data.filter(r => (r[0] || '').toString().trim()).map(r => ({
+    key:   (r[EV_COL.key - 1] || '').toString().trim(),
+    name:  (r[EV_COL.name - 1] || '').toString().trim(),
+    brand: (r[EV_COL.brand - 1] || '').toString().trim(),
+    jahr:  r[EV_COL.jahr - 1] || '',
+    datum: formatValue_(r[EV_COL.datum - 1]),
+    aktiv: r[EV_COL.aktiv - 1] === true || r[EV_COL.aktiv - 1] === 'TRUE' || r[EV_COL.aktiv - 1] === 'true',
+  }));
+}
+
+function handleCreateEvent_(body) {
+  const key   = (body.key   || '').toString().trim();
+  const name  = (body.name  || '').toString().trim();
+  const brand = (body.brand || '').toString().trim();
+  const jahr  = body.jahr;
+  const datum = body.datum || '';
+  const aktiv = body.aktiv === true;
+  if (!key)  return jsonResponse({ ok: false, error: 'Key fehlt' });
+  if (!name) return jsonResponse({ ok: false, error: 'Name fehlt' });
+
+  const ss = openSheet_();
+  const evSheet = ensureTab_(ss, TAB_EVENTS, EV_HEADERS);
+  // Existiert schon?
+  const existing = listEvents_().find(e => e.key === key);
+  if (existing) return jsonResponse({ ok: false, error: 'Event "' + key + '" existiert bereits' });
+  evSheet.appendRow([key, name, brand, jahr, datum, aktiv]);
+  // Event-Tab anlegen
+  ensureTab_(ss, ANMELDUNGEN_PREFIX + key, E_HEADERS);
+  return jsonResponse({ ok: true, key: key });
+}
+
+// ─── Kontakte ─────────────────────────────────────────────────────────────
+
+function getAllContacts_() {
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  const last = sheet.getLastRow();
+  if (last <= 1) return [];
+  const data = sheet.getRange(2, 1, last - 1, K_HEADERS.length).getValues();
+  return data
+    .map((r, i) => contactRowToObj_(r, i + 2))
+    .filter(c => c && c.id);
+}
+
+function contactRowToObj_(r, rowIndex) {
+  const id = (r[K_COL.id - 1] || '').toString().trim();
+  if (!id) return null;
+  return {
+    _rowIndex: rowIndex,
+    id:          id,
+    vorname:     (r[K_COL.vorname - 1] || '').toString().trim(),
+    nachname:    (r[K_COL.nachname - 1] || '').toString().trim(),
+    mobile:      (r[K_COL.mobile - 1] || '').toString().trim(),
+    email:       (r[K_COL.email - 1] || '').toString().trim(),
+    admin_notiz: (r[K_COL.admin_notiz - 1] || '').toString(),
+    created:     formatValue_(r[K_COL.created - 1]),
+  };
+}
+
+function getContactById_(id) {
+  if (!id) return null;
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  const last = sheet.getLastRow();
+  if (last <= 1) return null;
+  const data = sheet.getRange(2, 1, last - 1, K_HEADERS.length).getValues();
+  for (let i = 0; i < data.length; i++) {
+    if ((data[i][K_COL.id - 1] || '').toString().trim() === id) {
+      return contactRowToObj_(data[i], i + 2);
+    }
+  }
+  return null;
+}
+
+function normalizeName_(s) {
+  return (s || '').toString().trim().toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+}
+
+function getContactByName_(vorname, nachname) {
+  const vn = normalizeName_(vorname);
+  const nn = normalizeName_(nachname);
+  if (!vn || !nn) return null;
+  const all = getAllContacts_();
+  for (const c of all) {
+    if (normalizeName_(c.vorname) === vn && normalizeName_(c.nachname) === nn) return c;
+  }
+  return null;
+}
+
+function handleSaveContact_(body) {
+  const d = body.data || {};
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  const now = new Date().toLocaleString('de-CH');
+
+  // Update bestehender Kontakt?
+  if (d.id) {
+    const existing = getContactById_(d.id);
+    if (!existing) return jsonResponse({ ok: false, error: 'Kontakt ' + d.id + ' nicht gefunden' });
+    const row = existing._rowIndex;
+    if (d.vorname    !== undefined) sheet.getRange(row, K_COL.vorname).setValue(d.vorname);
+    if (d.nachname   !== undefined) sheet.getRange(row, K_COL.nachname).setValue(d.nachname);
+    if (d.mobile     !== undefined) sheet.getRange(row, K_COL.mobile).setValue(d.mobile);
+    if (d.email      !== undefined) sheet.getRange(row, K_COL.email).setValue(d.email);
+    if (d.admin_notiz !== undefined) sheet.getRange(row, K_COL.admin_notiz).setValue(d.admin_notiz);
+    return jsonResponse({ ok: true, action: 'updated', id: d.id });
+  }
+
+  // Neuen Kontakt anlegen
+  const id = generateUniqueId_(sheet);
+  sheet.appendRow([
+    id,
+    d.vorname     || '',
+    d.nachname    || '',
+    d.mobile      || '',
+    d.email       || '',
+    d.admin_notiz || '',
+    now,
+  ]);
+  return jsonResponse({ ok: true, action: 'created', id: id });
+}
+
+function handleDeleteContact_(body) {
+  const id = (body.id || '').toString().trim();
+  if (!id) return jsonResponse({ ok: false, error: 'id fehlt' });
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  const c = getContactById_(id);
+  if (!c) return jsonResponse({ ok: false, error: 'Kontakt ' + id + ' nicht gefunden' });
+
+  // Alle Event-Zeilen dieses Kontakts mitlöschen
+  const events = listEvents_();
+  let eventRowsDeleted = 0;
+  for (const ev of events) {
+    const evSheet = ss.getSheetByName(ANMELDUNGEN_PREFIX + ev.key);
+    if (!evSheet) continue;
+    const last = evSheet.getLastRow();
+    if (last <= 1) continue;
+    const ids = evSheet.getRange(2, E_COL.contact_id, last - 1, 1).getValues();
+    // Von unten nach oben löschen, damit Indizes stabil bleiben
+    for (let i = ids.length - 1; i >= 0; i--) {
+      if ((ids[i][0] || '').toString().trim() === id) {
+        evSheet.deleteRow(i + 2);
+        eventRowsDeleted++;
       }
     }
   }
+  sheet.deleteRow(c._rowIndex);
+  return jsonResponse({ ok: true, action: 'deleted', id: id, eventRowsDeleted: eventRowsDeleted });
+}
 
-  if (targetRow > 0) {
-    // Update bestehende Zeile — nur nicht-leere Felder überschreiben
-    setIfFilled(sheet, targetRow, COL.timestamp,  timestamp);
-    setIfFilled(sheet, targetRow, COL.email,      data.email);
-    setIfFilled(sheet, targetRow, COL.tel,        data.tel);
-    // Bei Solo-Anmeldung: alte Begleitungsfelder aus dem Vorjahr aktiv leeren
-    if (data.typ === 'Solo') {
-      sheet.getRange(targetRow, COL.b_vorname).setValue('');
-      sheet.getRange(targetRow, COL.b_nachname).setValue('');
-    } else {
-      setIfFilled(sheet, targetRow, COL.b_vorname,  data.b_vorname);
-      setIfFilled(sheet, targetRow, COL.b_nachname, data.b_nachname);
+function handleMergeContacts_(body) {
+  const keepId  = (body.keepId  || '').toString().trim();
+  const mergeId = (body.mergeId || '').toString().trim();
+  if (!keepId || !mergeId) return jsonResponse({ ok: false, error: 'keepId und mergeId nötig' });
+  if (keepId === mergeId) return jsonResponse({ ok: false, error: 'IDs identisch' });
+
+  const keep  = getContactById_(keepId);
+  const merge = getContactById_(mergeId);
+  if (!keep)  return jsonResponse({ ok: false, error: 'keep-Kontakt nicht gefunden' });
+  if (!merge) return jsonResponse({ ok: false, error: 'merge-Kontakt nicht gefunden' });
+
+  const ss = openSheet_();
+  // Alle Event-Zeilen von mergeId → keepId umschreiben
+  const events = listEvents_();
+  let rewritten = 0;
+  for (const ev of events) {
+    const evSheet = ss.getSheetByName(ANMELDUNGEN_PREFIX + ev.key);
+    if (!evSheet) continue;
+    const last = evSheet.getLastRow();
+    if (last <= 1) continue;
+    const ids = evSheet.getRange(2, E_COL.contact_id, last - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if ((ids[i][0] || '').toString().trim() === mergeId) {
+        evSheet.getRange(i + 2, E_COL.contact_id).setValue(keepId);
+        rewritten++;
+      }
     }
-    // Kinder immer überschreiben — auch Solo-Anmeldungen können Kinder mitbringen
-    sheet.getRange(targetRow, COL.kinder).setValue(data.bier || '');
-    // Kommentar immer überschreiben (auch mit leer) — sonst bleibt alter Kommentar aus Vorjahr
-    sheet.getRange(targetRow, COL.kommentar).setValue(data.kommentar || '');
-    sheet.getRange(targetRow, COL.year_2026).setValue(status2026);
-    return jsonResponse({ ok: true, action: 'updated', row: targetRow });
   }
-
-  // Neue Zeile unten anfügen
-  const newRow = [
-    timestamp,
-    vn,
-    nn,
-    data.email     || '',
-    data.tel       || '',
-    data.b_vorname || '',
-    data.b_nachname|| '',
-    data.bier      || '',
-    data.einladend || '',
-    data.kommentar || '',
-    '',                // 2025 leer
-    status2026,        // 2026
-    '',                // Admin-Notiz leer
-  ];
-  sheet.appendRow(newRow);
-  return jsonResponse({ ok: true, action: 'inserted', row: sheet.getLastRow() });
+  // merge-Kontakt löschen (direkt in Sheet, nicht über deleteContact, weil Event-Rows schon umgehängt)
+  const kSheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  kSheet.deleteRow(merge._rowIndex);
+  return jsonResponse({ ok: true, action: 'merged', kept: keepId, eventRowsRewritten: rewritten });
 }
 
-/*
- * Manuelles Update via Admin-Edit-Modal. data enthält die kompletten Felder
- * und rowIndex zeigt die Zeile (1-basiert wie im Sheet).
- */
-function handleUpdate(body) {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
-  if (!sheet) return jsonResponse({ ok: false, error: 'Sheet "' + SHEET_NAME + '" nicht gefunden' });
+// ─── Event-Rows ───────────────────────────────────────────────────────────
 
-  const rowIndex = parseInt(body.rowIndex, 10);
-  if (!rowIndex || rowIndex <= HEADER_ROW) {
-    return jsonResponse({ ok: false, error: 'Ungültiger rowIndex' });
-  }
-  const d = body.data || {};
-  sheet.getRange(rowIndex, COL.vorname).setValue(d.vorname     || '');
-  sheet.getRange(rowIndex, COL.nachname).setValue(d.nachname    || '');
-  sheet.getRange(rowIndex, COL.email).setValue(d.email       || '');
-  sheet.getRange(rowIndex, COL.tel).setValue(d.tel         || '');
-  sheet.getRange(rowIndex, COL.b_vorname).setValue(d.b_vorname   || '');
-  sheet.getRange(rowIndex, COL.b_nachname).setValue(d.b_nachname  || '');
-  sheet.getRange(rowIndex, COL.kinder).setValue(d.bier        || '');
-  sheet.getRange(rowIndex, COL.einladend).setValue(d.einladend   || '');
-  sheet.getRange(rowIndex, COL.kommentar).setValue(d.kommentar   || '');
-  if (d.admin_notiz !== undefined) sheet.getRange(rowIndex, COL.admin_notiz).setValue(d.admin_notiz || '');
-  if (d.year_2026 !== undefined) sheet.getRange(rowIndex, COL.year_2026).setValue(d.year_2026 || '');
-  return jsonResponse({ ok: true, action: 'updated', row: rowIndex });
-}
+function getEventRows_(eventKey) {
+  if (!eventKey) throw new Error('eventKey fehlt');
+  const ss = openSheet_();
+  const evSheet = ensureTab_(ss, ANMELDUNGEN_PREFIX + eventKey, E_HEADERS);
+  const last = evSheet.getLastRow();
+  if (last <= 1) return [];
+  const data = evSheet.getRange(2, 1, last - 1, E_HEADERS.length).getValues();
 
-// ─── Read ─────────────────────────────────────────────────────────────────
+  // Kontakte laden für Join
+  const contacts = {};
+  for (const c of getAllContacts_()) contacts[c.id] = c;
 
-function getAllRows() {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
-  if (!sheet) return [];
-  ensureAdminNotizHeader_(sheet);
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= HEADER_ROW) return [];
-  const lastCol = sheet.getLastColumn();
-  const data = sheet.getRange(HEADER_ROW + 1, 1, lastRow - HEADER_ROW, lastCol).getValues();
-
-  const rows = [];
+  const out = [];
   for (let i = 0; i < data.length; i++) {
     const r = data[i];
-    const vorname  = (r[COL.vorname  - 1] || '').toString().trim();
-    const nachname = (r[COL.nachname - 1] || '').toString().trim();
-    // Komplett leere Zeilen überspringen
-    if (!vorname && !nachname) continue;
-
-    const year2026 = (r[COL.year_2026 - 1] || '').toString().trim();
-    const status2025 = (r[COL.year_2025 - 1] || '').toString().trim();
-
-    // 'typ' aus 2026 ableiten — für Admin-Tool
-    let typ;
-    if (year2026 === 'Abgemeldet')            typ = 'Absage';
-    else if (year2026 === 'PNG')              typ = 'PNG';
-    else if (year2026 === 'Einzuladen')       typ = 'Einzuladen';
-    else if (year2026 === 'Einladung gesendet') typ = 'Einladung gesendet';
-    else if (year2026 === 'Angemeldet') {
-      const hasBegl = (r[COL.b_vorname - 1] || '').toString().trim() !== '';
-      typ = hasBegl ? 'Mit Begleitung' : 'Solo';
-    } else {
-      typ = 'Offen';  // noch keine Antwort 2026
-    }
-
-    rows.push({
-      _rowIndex:  HEADER_ROW + 1 + i,
-      timestamp:  (r[COL.timestamp  - 1] || '').toString(),
-      vorname:    vorname,
-      nachname:   nachname,
-      email:      (r[COL.email      - 1] || '').toString(),
-      tel:        (r[COL.tel        - 1] || '').toString(),
-      b_vorname:  (r[COL.b_vorname  - 1] || '').toString(),
-      b_nachname: (r[COL.b_nachname - 1] || '').toString(),
-      bier:       (r[COL.kinder     - 1] || '').toString(),  // Compat: weiterhin 'bier'
-      einladend:  (r[COL.einladend  - 1] || '').toString(),
-      kommentar:  (r[COL.kommentar  - 1] || '').toString(),
-      admin_notiz:(r[COL.admin_notiz - 1] || '').toString(),
-      status_2025:status2025,
-      status_2026:year2026,
-      typ:        typ,
-      source:     status2025 ? 'liste' : 'form', // Vorab-Eintrag oder Live-Anmeldung
+    const cid = (r[E_COL.contact_id - 1] || '').toString().trim();
+    if (!cid) continue;
+    const c = contacts[cid];
+    out.push({
+      _rowIndex:   i + 2,
+      contact_id:  cid,
+      vorname:     c ? c.vorname : '',
+      nachname:    c ? c.nachname : '',
+      mobile:      c ? c.mobile : '',
+      email:       c ? c.email : '',
+      admin_notiz: c ? c.admin_notiz : '',
+      status:      (r[E_COL.status - 1] || '').toString().trim(),
+      b_vorname:   (r[E_COL.b_vorname - 1] || '').toString().trim(),
+      b_nachname:  (r[E_COL.b_nachname - 1] || '').toString().trim(),
+      kinder:      (r[E_COL.kinder - 1] || '').toString(),
+      einladend:   (r[E_COL.einladend - 1] || '').toString().trim(),
+      kommentar:   (r[E_COL.kommentar - 1] || '').toString(),
+      noshow:      r[E_COL.noshow - 1] === true || r[E_COL.noshow - 1] === 'TRUE' || r[E_COL.noshow - 1] === 'true',
+      updated:     formatValue_(r[E_COL.updated - 1]),
+      _orphan:     !c,  // Event-Row ohne passenden Kontakt
     });
   }
-  return rows;
+  return out;
+}
+
+function getEventRow_(eventKey, contactId) {
+  if (!eventKey || !contactId) return null;
+  const rows = getEventRows_(eventKey);
+  return rows.find(r => r.contact_id === contactId) || null;
+}
+
+function findEventRowIndex_(evSheet, contactId) {
+  const last = evSheet.getLastRow();
+  if (last <= 1) return -1;
+  const ids = evSheet.getRange(2, E_COL.contact_id, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if ((ids[i][0] || '').toString().trim() === contactId) return i + 2;
+  }
+  return -1;
+}
+
+function handleSaveEventStatus_(body) {
+  const eventKey  = (body.eventKey  || '').toString().trim();
+  const contactId = (body.contactId || '').toString().trim();
+  const d = body.data || {};
+  if (!eventKey)  return jsonResponse({ ok: false, error: 'eventKey fehlt' });
+  if (!contactId) return jsonResponse({ ok: false, error: 'contactId fehlt' });
+
+  const ss = openSheet_();
+  const evSheet = ensureEventTab_(eventKey);
+  const now = new Date().toLocaleString('de-CH');
+
+  let row = findEventRowIndex_(evSheet, contactId);
+  if (row < 0) {
+    // Neue Event-Zeile für diesen Kontakt
+    evSheet.appendRow([
+      contactId,
+      d.status     || '',
+      d.b_vorname  || '',
+      d.b_nachname || '',
+      d.kinder     || '',
+      d.einladend  || '',
+      d.kommentar  || '',
+      d.noshow === true,
+      now,
+    ]);
+    return jsonResponse({ ok: true, action: 'inserted', row: evSheet.getLastRow() });
+  }
+
+  // Bestehende Zeile updaten — nur gelieferte Felder
+  if (d.status     !== undefined) evSheet.getRange(row, E_COL.status).setValue(d.status);
+  if (d.b_vorname  !== undefined) evSheet.getRange(row, E_COL.b_vorname).setValue(d.b_vorname);
+  if (d.b_nachname !== undefined) evSheet.getRange(row, E_COL.b_nachname).setValue(d.b_nachname);
+  if (d.kinder     !== undefined) evSheet.getRange(row, E_COL.kinder).setValue(d.kinder);
+  if (d.einladend  !== undefined) evSheet.getRange(row, E_COL.einladend).setValue(d.einladend);
+  if (d.kommentar  !== undefined) evSheet.getRange(row, E_COL.kommentar).setValue(d.kommentar);
+  if (d.noshow     !== undefined) evSheet.getRange(row, E_COL.noshow).setValue(d.noshow === true);
+  evSheet.getRange(row, E_COL.updated).setValue(now);
+  return jsonResponse({ ok: true, action: 'updated', row: row });
+}
+
+function handleSetNoshow_(body) {
+  const eventKey  = (body.eventKey  || '').toString().trim();
+  const contactId = (body.contactId || '').toString().trim();
+  const noshow    = body.noshow === true;
+  if (!eventKey)  return jsonResponse({ ok: false, error: 'eventKey fehlt' });
+  if (!contactId) return jsonResponse({ ok: false, error: 'contactId fehlt' });
+
+  const ss = openSheet_();
+  const evSheet = ensureEventTab_(eventKey);
+  const row = findEventRowIndex_(evSheet, contactId);
+  if (row < 0) return jsonResponse({ ok: false, error: 'Event-Zeile nicht gefunden' });
+  evSheet.getRange(row, E_COL.noshow).setValue(noshow);
+  evSheet.getRange(row, E_COL.updated).setValue(new Date().toLocaleString('de-CH'));
+  return jsonResponse({ ok: true, noshow: noshow });
+}
+
+// ─── Public Submit (vom Anmelde-Formular) ────────────────────────────────
+
+function handlePublicSubmit_(body) {
+  const eventKey = (body.eventKey || '').toString().trim();
+  const d = body.data || {};
+  if (!eventKey) return jsonResponse({ ok: false, error: 'eventKey fehlt' });
+
+  const ss = openSheet_();
+  const kSheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  const now = new Date().toLocaleString('de-CH');
+
+  // 1. Kontakt bestimmen
+  let contact = null;
+  if (d.contactId) {
+    contact = getContactById_(d.contactId);
+    if (contact) {
+      // Mobile/Email aktualisieren wenn mitgegeben und nicht leer
+      if (d.mobile && d.mobile !== contact.mobile) {
+        kSheet.getRange(contact._rowIndex, K_COL.mobile).setValue(d.mobile);
+      }
+      if (d.email && d.email !== contact.email) {
+        kSheet.getRange(contact._rowIndex, K_COL.email).setValue(d.email);
+      }
+    }
+  }
+  if (!contact) {
+    contact = getContactByName_(d.vorname, d.nachname);
+  }
+  if (!contact) {
+    // Neuen Kontakt anlegen
+    const id = generateUniqueId_(kSheet);
+    kSheet.appendRow([
+      id,
+      d.vorname  || '',
+      d.nachname || '',
+      d.mobile   || '',
+      d.email    || '',
+      '',
+      now,
+    ]);
+    contact = { id: id, _rowIndex: kSheet.getLastRow() };
+  }
+
+  // 2. Status ableiten
+  let status;
+  if (d.typ === 'Absage')                     status = 'Abgemeldet';
+  else if (d.typ === 'Solo')                  status = 'Angemeldet';
+  else if (d.typ === 'MitBegleitung')         status = 'Angemeldet';
+  else if (d.status)                          status = d.status;
+  else                                        status = 'Angemeldet';
+
+  // 3. Event-Zeile upserten
+  const evSheet = ensureEventTab_(eventKey);
+  let row = findEventRowIndex_(evSheet, contact.id);
+  if (row < 0) {
+    evSheet.appendRow([
+      contact.id,
+      status,
+      d.typ === 'Solo' ? '' : (d.b_vorname  || ''),
+      d.typ === 'Solo' ? '' : (d.b_nachname || ''),
+      d.kinder    || '',
+      d.einladend || '',
+      d.kommentar || '',
+      false,
+      now,
+    ]);
+    return jsonResponse({ ok: true, action: 'inserted', contactId: contact.id });
+  }
+  // Update
+  evSheet.getRange(row, E_COL.status).setValue(status);
+  if (d.typ === 'Solo') {
+    evSheet.getRange(row, E_COL.b_vorname).setValue('');
+    evSheet.getRange(row, E_COL.b_nachname).setValue('');
+  } else {
+    if (d.b_vorname  !== undefined) evSheet.getRange(row, E_COL.b_vorname).setValue(d.b_vorname);
+    if (d.b_nachname !== undefined) evSheet.getRange(row, E_COL.b_nachname).setValue(d.b_nachname);
+  }
+  evSheet.getRange(row, E_COL.kinder).setValue(d.kinder || '');
+  if (d.einladend !== undefined) evSheet.getRange(row, E_COL.einladend).setValue(d.einladend);
+  evSheet.getRange(row, E_COL.kommentar).setValue(d.kommentar || '');
+  evSheet.getRange(row, E_COL.updated).setValue(now);
+  return jsonResponse({ ok: true, action: 'updated', contactId: contact.id });
+}
+
+// ─── Settings (global + per Event) ───────────────────────────────────────
+
+function getSettings_(eventKey) {
+  const ss = openSheet_();
+  const global = readKV_(ensureTab_(ss, TAB_SETTINGS, ['Key', 'Value']));
+  if (!eventKey) return global;
+  const evTab = SETTINGS_PREFIX + eventKey;
+  const evSheet = ss.getSheetByName(evTab);
+  const evSettings = evSheet ? readKV_(evSheet) : {};
+  // Event-Settings überschreiben globale mit gleichem Key
+  return Object.assign({}, global, evSettings);
+}
+
+function readKV_(sheet) {
+  const last = sheet.getLastRow();
+  if (last <= 1) return {};
+  const data = sheet.getRange(2, 1, last - 1, 2).getValues();
+  const out = {};
+  for (const r of data) {
+    const k = (r[0] || '').toString().trim();
+    if (k) out[k] = formatValue_(r[1]);
+  }
+  return out;
+}
+
+function handleSetSetting_(body) {
+  const key   = (body.key   || '').toString().trim();
+  const value = (body.value || '').toString();
+  const scope = (body.eventKey || '').toString().trim();  // leer = global
+  if (!key) return jsonResponse({ ok: false, error: 'Key fehlt' });
+
+  const ss = openSheet_();
+  const tabName = scope ? (SETTINGS_PREFIX + scope) : TAB_SETTINGS;
+  const sheet = ensureTab_(ss, tabName, ['Key', 'Value']);
+  const last = sheet.getLastRow();
+  let targetRow = -1;
+  if (last > 1) {
+    const keys = sheet.getRange(2, 1, last - 1, 1).getValues();
+    for (let i = 0; i < keys.length; i++) {
+      if ((keys[i][0] || '').toString().trim() === key) { targetRow = i + 2; break; }
+    }
+  }
+  if (targetRow > 0) {
+    sheet.getRange(targetRow, 2).setNumberFormat('@').setValue(value);
+  } else {
+    sheet.appendRow([key, '']);
+    sheet.getRange(sheet.getLastRow(), 2).setNumberFormat('@').setValue(value);
+  }
+  return jsonResponse({ ok: true, key: key, scope: scope || 'global' });
+}
+
+// ─── Wishes (global, unverändert) ────────────────────────────────────────
+
+function getAllWishes_() {
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_WISHES, ['Timestamp', 'Wish']);
+  const last = sheet.getLastRow();
+  if (last <= 1) return [];
+  const data = sheet.getRange(2, 1, last - 1, 2).getValues();
+  return data.map(r => ({
+    timestamp: formatValue_(r[0]),
+    text:      (r[1] || '').toString(),
+  })).filter(w => w.text.trim());
+}
+
+function handleAddWish_(body) {
+  const text = (body.text || '').toString().trim();
+  if (!text) return jsonResponse({ ok: false, error: 'Text fehlt' });
+  if (text.length > 500) return jsonResponse({ ok: false, error: 'Zu lang (max 500 Zeichen)' });
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_WISHES, ['Timestamp', 'Wish']);
+  sheet.appendRow([new Date().toLocaleString('de-CH'), text]);
+  return jsonResponse({ ok: true });
+}
+
+// ─── Bulk-Replace (CSV-Import; später von Migration genutzt) ─────────────
+
+function handleReplaceAllContacts_(body) {
+  const rows = body.rows;
+  if (!Array.isArray(rows)) return jsonResponse({ ok: false, error: 'rows fehlt oder kein Array' });
+  const ss = openSheet_();
+  const sheet = ensureTab_(ss, TAB_KONTAKTE, K_HEADERS);
+  const last = sheet.getLastRow();
+  if (last > 1) sheet.getRange(2, 1, last - 1, K_HEADERS.length).clearContent();
+  if (rows.length === 0) return jsonResponse({ ok: true, rows: 0 });
+  const data = rows.map(r => [
+    (r.id || '').toString().trim() || generateId_(),
+    r.vorname     || '',
+    r.nachname    || '',
+    r.mobile      || '',
+    r.email       || '',
+    r.admin_notiz || '',
+    r.created     || new Date().toLocaleString('de-CH'),
+  ]);
+  sheet.getRange(2, 1, data.length, K_HEADERS.length).setValues(data);
+  return jsonResponse({ ok: true, rows: rows.length });
+}
+
+function handleReplaceAllEventRows_(body) {
+  const eventKey = (body.eventKey || '').toString().trim();
+  const rows = body.rows;
+  if (!eventKey) return jsonResponse({ ok: false, error: 'eventKey fehlt' });
+  if (!Array.isArray(rows)) return jsonResponse({ ok: false, error: 'rows fehlt oder kein Array' });
+  const ss = openSheet_();
+  const evSheet = ensureEventTab_(eventKey);
+  const last = evSheet.getLastRow();
+  if (last > 1) evSheet.getRange(2, 1, last - 1, E_HEADERS.length).clearContent();
+  if (rows.length === 0) return jsonResponse({ ok: true, rows: 0 });
+  const data = rows.map(r => [
+    r.contact_id  || '',
+    r.status      || '',
+    r.b_vorname   || '',
+    r.b_nachname  || '',
+    r.kinder      || '',
+    r.einladend   || '',
+    r.kommentar   || '',
+    r.noshow === true,
+    r.updated     || new Date().toLocaleString('de-CH'),
+  ]);
+  evSheet.getRange(2, 1, data.length, E_HEADERS.length).setValues(data);
+  return jsonResponse({ ok: true, rows: rows.length });
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
-
-function setIfFilled(sheet, row, col, value) {
-  if (value === undefined || value === null) return;
-  const s = value.toString().trim();
-  if (!s) return;
-  sheet.getRange(row, col).setValue(value);
-}
 
 function jsonResponse(obj) {
   return ContentService
@@ -254,34 +729,7 @@ function jsonResponse(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-
-// ─── Settings (2. Tab "Settings" mit Key/Value) ──────────────────────────
-
-function getSettingsSheet_() {
-  const ss = SpreadsheetApp.openById(SHEET_ID);
-  let sheet = ss.getSheetByName(SETTINGS_SHEET);
-  if (!sheet) {
-    sheet = ss.insertSheet(SETTINGS_SHEET);
-    sheet.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function getAllSettings() {
-  const sheet = getSettingsSheet_();
-  const last = sheet.getLastRow();
-  if (last <= 1) return {};
-  const data = sheet.getRange(2, 1, last - 1, 2).getValues();
-  const out = {};
-  for (const r of data) {
-    const k = (r[0] || '').toString().trim();
-    if (k) out[k] = formatSettingValue_(r[1]);
-  }
-  return out;
-}
-
-function formatSettingValue_(v) {
+function formatValue_(v) {
   if (v === null || v === undefined || v === '') return '';
   if (Object.prototype.toString.call(v) === '[object Date]') {
     if (v.getFullYear() === 1899) {
@@ -295,131 +743,4 @@ function formatSettingValue_(v) {
     return y + '-' + mo + '-' + d;
   }
   return v.toString();
-}
-
-function handleSetSetting(body) {
-  const key   = (body.key   || '').toString().trim();
-  const value = (body.value || '').toString();
-  if (!key) return jsonResponse({ ok: false, error: 'Key fehlt' });
-  const sheet = getSettingsSheet_();
-  const last = sheet.getLastRow();
-  let targetRow = -1;
-  if (last > 1) {
-    const keys = sheet.getRange(2, 1, last - 1, 1).getValues();
-    for (let i = 0; i < keys.length; i++) {
-      if ((keys[i][0] || '').toString().trim() === key) {
-        targetRow = i + 2;
-        break;
-      }
-    }
-  }
-  if (targetRow > 0) {
-    sheet.getRange(targetRow, 2).setNumberFormat('@').setValue(value);
-  } else {
-    sheet.appendRow([key, '']);
-    sheet.getRange(sheet.getLastRow(), 2).setNumberFormat('@').setValue(value);
-  }
-  return jsonResponse({ ok: true, key: key });
-}
-
-
-// ─── ReplaceAll (CSV-Import: löscht alle Daten und schreibt neue Zeilen) ─
-function handleReplaceAll(body) {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
-  if (!sheet) return jsonResponse({ ok: false, error: 'Sheet "' + SHEET_NAME + '" nicht gefunden' });
-
-  const rows = body.rows;
-  if (!Array.isArray(rows)) return jsonResponse({ ok: false, error: 'rows fehlt oder kein Array' });
-
-  const lastRow = sheet.getLastRow();
-  const lastCol = sheet.getLastColumn();
-  if (lastRow > HEADER_ROW) {
-    // Alle Daten-Zeilen löschen
-    sheet.getRange(HEADER_ROW + 1, 1, lastRow - HEADER_ROW, lastCol).clearContent();
-  }
-
-  if (rows.length === 0) return jsonResponse({ ok: true, action: 'replaced', rows: 0 });
-
-  // Zeilen aufbauen im festen Spalten-Layout
-  const data = rows.map(r => [
-    r.timestamp   || '',
-    r.vorname     || '',
-    r.nachname    || '',
-    r.email       || '',
-    r.tel         || '',
-    r.b_vorname   || '',
-    r.b_nachname  || '',
-    r.bier        || '',
-    r.einladend   || '',
-    r.kommentar   || '',
-    r.status_2025 || '',
-    r.status_2026 || '',
-    r.admin_notiz || '',
-  ]);
-  sheet.getRange(HEADER_ROW + 1, 1, data.length, 13).setValues(data);
-  return jsonResponse({ ok: true, action: 'replaced', rows: rows.length });
-}
-
-
-// ─── Delete (löscht komplette Zeile) ─────────────────────────────────────
-
-function handleDelete(body) {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
-  if (!sheet) return jsonResponse({ ok: false, error: 'Sheet "' + SHEET_NAME + '" nicht gefunden' });
-
-  const rowIndex = parseInt(body.rowIndex, 10);
-  if (!rowIndex || rowIndex <= HEADER_ROW) {
-    return jsonResponse({ ok: false, error: 'Ungültiger rowIndex' });
-  }
-  sheet.deleteRow(rowIndex);
-  return jsonResponse({ ok: true, action: 'deleted', row: rowIndex });
-}
-
-
-// ─── Header-Setup (einmalig: stellt sicher dass Spalte 13 "Admin-Notiz" heisst) ───
-function ensureAdminNotizHeader_(sheet) {
-  if (sheet.getLastColumn() < 13) {
-    sheet.getRange(1, 13).setValue('Admin-Notiz');
-  } else {
-    const h = sheet.getRange(1, 13).getValue();
-    if (!h) sheet.getRange(1, 13).setValue('Admin-Notiz');
-  }
-}
-
-// ─── Wishes (Wunschliste aus Roadmap-Seite) ──────────────────────────────
-
-const WISHES_SHEET = 'Wishes';
-
-function getWishesSheet_() {
-  const ss = SpreadsheetApp.openById(SHEET_ID);
-  let sheet = ss.getSheetByName(WISHES_SHEET);
-  if (!sheet) {
-    sheet = ss.insertSheet(WISHES_SHEET);
-    sheet.getRange(1, 1, 1, 2).setValues([['Timestamp', 'Wish']]);
-    sheet.setFrozenRows(1);
-    sheet.setColumnWidth(1, 160);
-    sheet.setColumnWidth(2, 600);
-  }
-  return sheet;
-}
-
-function getAllWishes() {
-  const sheet = getWishesSheet_();
-  const last = sheet.getLastRow();
-  if (last <= 1) return [];
-  const data = sheet.getRange(2, 1, last - 1, 2).getValues();
-  return data.map(r => ({
-    timestamp: formatSettingValue_(r[0]),
-    text:      (r[1] || '').toString(),
-  })).filter(w => w.text.trim());
-}
-
-function handleAddWish(body) {
-  const text = (body.text || '').toString().trim();
-  if (!text) return jsonResponse({ ok: false, error: 'Text fehlt' });
-  if (text.length > 500) return jsonResponse({ ok: false, error: 'Zu lang (max 500 Zeichen)' });
-  const sheet = getWishesSheet_();
-  const ts = new Date().toLocaleString('de-CH');
-  sheet.appendRow([ts, text]);
-  return jsonResponse({ ok: true, action: 'wish-added' });
 }
