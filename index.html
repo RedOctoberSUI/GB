@@ -517,7 +517,7 @@
       <div class="banderole" id="banderole">
         <span class="banderole-line1">Achtung</span>
         <span class="banderole-line2">Betriebsferien</span>
-        <span class="banderole-line3" id="banderole-dates">22.11.2025 – 19.11.2026</span>
+        <span class="banderole-line3" id="banderole-dates">21.11.2026 – 19.11.2027</span>
       </div>
 
       <!-- ══ SCREEN 1: Passwort ══ -->
@@ -537,12 +537,12 @@
           </div>
           <div class="welcome-specials">
             <p class="welcome-specials-label">Aktuelle Specials</p>
-            <p class="welcome-specials-item">20.11.2026 – DJ 20cmvonäbedrah legt seine „Hits" der letzten Jahre neu auf</p>
+            <p class="welcome-specials-item">Wir sind in der Winterpause — bis zum nächsten Fest im <strong>November 2027</strong>.</p>
           </div>
         </div>
         <div style="margin-top:1.3rem;"></div>
-        <button class="btn-submit" onclick="openPwModal()">Eintreten</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv0.083 · @ Schmutzli and Santas Little Helpers</p>
+        <button class="btn-submit" onclick="showWinterpause()">Betriebsferien</button>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv0.093 · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -722,7 +722,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv0.083</div>
+<div class="version-tag">CLv0.093</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -892,6 +892,10 @@
   loadPublicSettings();
 
   document.getElementById('pw-input').addEventListener('keydown', e => { if (e.key==='Enter') checkPassword(); });
+
+  function showWinterpause() {
+    alert('Die Wirtschaft ist in der Winterpause.\n\nVielen Dank für das wunderbare Fest 2026 — wir sehen uns beim nächsten Mal im November 2027 wieder.\n\nBis bald!\nPeter & Lars');
+  }
 
   function openPwModal() {
     document.getElementById('pw-modal-overlay').classList.add('open');

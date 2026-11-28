@@ -1177,11 +1177,87 @@
     }
 
     @media (max-width: 600px) {
-      .topbar { flex-direction: column; gap: 0.6rem; align-items: stretch; }
-      .topbar-actions { justify-content: center; }
+      /* App Shell */
+      #app { padding: 0.75rem; padding-top: max(0.75rem, env(safe-area-inset-top)); }
+
+      /* Topbar: Logo/Titel oben, Actions als horizontale Scroll-Leiste */
+      .topbar {
+        padding: 0.7rem 0.9rem;
+        flex-direction: column; gap: 0.55rem; align-items: stretch;
+        top: 0.5rem;
+      }
+      .topbar-left { gap: 0.55rem; }
+      .topbar-title { font-size: 0.9rem; }
+      .topbar-version { display: none; }
+      .topbar-actions {
+        display: flex; gap: 0.4rem;
+        overflow-x: auto; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 -0.4rem; padding: 0 0.4rem 0.2rem;
+        scrollbar-width: none;
+      }
+      .topbar-actions::-webkit-scrollbar { display: none; }
+      .topbar-actions .icon-btn {
+        flex-shrink: 0; padding: 0.4rem 0.7rem; font-size: 0.62rem;
+      }
+
+      /* Filter-Bar: Dropdowns auf volle Breite, kompakter */
+      .filter-bar { padding: 0.6rem 0.75rem; gap: 0.5rem; }
+      .filter-bar select,
+      .filter-bar input[type="text"] { width: 100% !important; min-width: 0 !important; }
+      .filter-label { width: 100%; margin-top: 0.3rem; }
+      .filter-bar .filter-label:first-child { margin-top: 0; }
+      .scope-toggle { width: 100%; }
+      .scope-toggle button { flex: 1; }
+
+      /* Tabelle — leicht kompakter */
       th, td { padding: 0.5rem 0.55rem; font-size: 0.78rem; }
+
+      /* Modals: Padding kleiner, Buttons 100% */
+      .modal-overlay { padding: 0.5rem; }
+      .modal { padding: 1.3rem 1.1rem; border-radius: 14px; }
+      .modal::before { inset: 6px; border-radius: 9px; }
       .modal-grid { grid-template-columns: 1fr; }
       .companion-block-modal { grid-template-columns: 1fr; }
+      .modal-actions { flex-direction: column-reverse; gap: 0.5rem; }
+      .modal-actions > * { width: 100%; }
+      .modal-actions > div { display: flex; flex-direction: column-reverse; gap: 0.5rem; }
+      .modal-actions > div > * { width: 100%; }
+
+      /* Settings-Tabs: horizontal scrollen statt stauchen */
+      .settings-tabs {
+        overflow-x: auto; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .settings-tabs::-webkit-scrollbar { display: none; }
+      .settings-tab { flex: 0 0 auto; }
+
+      /* Rezept-Detail: Menge-Spalte darf umbrechen */
+      .recipe-detail { padding: 1.3rem 1.1rem 1.6rem; }
+      .ingredients-table td { padding: 0.5rem 0.4rem; font-size: 0.86rem; }
+      .ingredients-table td:last-child {
+        white-space: normal; min-width: 0; width: 38%;
+      }
+
+      /* Dashboard-Header kleiner */
+      .dash-header { margin: 0.8rem auto 1.5rem; }
+      .dash-title { font-size: 1.6rem !important; }
+      .dash-eyebrow { font-size: 0.6rem; }
+      .dash-subtitle { font-size: 0.85rem; }
+
+      /* Roadmap: Pill unter Content stapeln wenn eng */
+      .roadmap-row { gap: 0.7rem; }
+      .roadmap-pill { min-width: 80px; font-size: 0.55rem; padding: 0.25rem 0.5rem; }
+
+      /* Rezept-Karten: 1 Spalte */
+      .recipes-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 380px) {
+      .dash-grid { grid-template-columns: 1fr; }
+      .roadmap-row { flex-direction: column; align-items: stretch; }
+      .roadmap-pill { align-self: flex-start; }
     }
   </style>
 </head>
@@ -1201,7 +1277,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv0.091 · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv0.093 · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1214,7 +1290,7 @@
       <img src="logo.png" alt="WGB" class="topbar-logo" />
       <span class="topbar-title">Gästeliste</span>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv0.091</span>
+      <span class="topbar-version">CLv0.093</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1699,7 +1775,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv0.091 · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv0.093 · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
