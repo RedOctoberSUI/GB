@@ -435,7 +435,7 @@
     body.brand-boog .welcome-lead,
     body.brand-boog .welcome-title { display: none; }
     /* Logo etwas grösser bei Böögg */
-    body.brand-boog .logo-wrap img { max-width: 320px; }
+    body.brand-boog .logo-wrap img { max-width: 320px; filter: none; }
     /* Welcome-Text pro Brand togglen */
     .welcome-text-boog { display: none; }
     body.brand-boog .welcome-text-baum { display: none; }
@@ -448,12 +448,12 @@
     body.brand-boog .ornament-inner::before {
       content: '';
       display: inline-block;
-      width: 16px; height: 11px;
-      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'><rect x='0' y='0' width='20' height='14' fill='%230063a6'/><polygon points='0,14 20,0 20,14' fill='%23ffffff'/></svg>");
+      width: 18px; height: 13px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16'><rect x='0.5' y='0.5' width='21' height='15' fill='%23ffffff' stroke='%230b2f4d' stroke-width='0.8'/><polygon points='21.5,0.5 21.5,15.5 0.5,15.5' fill='%230063a6' stroke='%230b2f4d' stroke-width='0.3'/></svg>");
       background-repeat: no-repeat;
       background-position: center;
       background-size: contain;
-      vertical-align: -1px;
+      vertical-align: -2px;
     }
 
     /* Ornament-Linien subtil blau */
@@ -642,7 +642,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.013-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.014-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -822,7 +822,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.013-α</div>
+<div class="version-tag">CLv2.014-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
