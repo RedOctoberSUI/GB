@@ -798,6 +798,13 @@
     .noshow-check { accent-color: #d9a84f; cursor: pointer; transform: scale(1.1); }
     .noshow-mark { color: #d9a84f; font-weight: 600; font-size: 1rem; }
     .personen-cell { text-align: center; font-weight: 600; color: var(--lime); letter-spacing: 0.02em; }
+    .scope-badge {
+      display: inline-block; font-size: 0.55rem; font-weight: 500;
+      padding: 0.08rem 0.4rem; border-radius: 8px; margin-left: 0.3rem;
+      vertical-align: 2px; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .scope-badge.event  { background: rgba(197,238,141,0.18); color: #c5ee8d; border: 1px solid rgba(197,238,141,0.35); }
+    .scope-badge.global { background: rgba(120,180,230,0.18); color: #78b4e6; border: 1px solid rgba(120,180,230,0.35); }
     .notiz-view {
       display: inline-block; max-width: 220px; white-space: nowrap;
       overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
@@ -1321,7 +1328,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.002-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.003-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1337,7 +1344,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.002-α</span>
+      <span class="topbar-version">CLv2.003-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1751,15 +1758,19 @@
 <div class="modal-overlay" id="settings-modal" onclick="closeSettingsOnOverlay(event)">
   <div class="modal" style="max-width:680px;max-height:90vh;overflow-y:auto;">
     <div class="eyebrow">Einstellungen</div>
-    <div class="modal-title">Konfiguration</div>
+    <div class="modal-title">Konfiguration <span id="settings-modal-event" style="font-size:0.7rem;opacity:0.65;font-weight:300;letter-spacing:0.04em;"></span></div>
     <div class="ornament"><span class="ornament-inner">✦</span></div>
+    <div id="settings-scope-hint" style="margin:0.8rem auto 1.2rem;max-width:560px;font-size:0.72rem;color:var(--mint-dim);text-align:center;letter-spacing:0.02em;line-height:1.5;">
+      WhatsApp-Texte, Anlass-Daten, Zitate, Specials sind <strong>pro Event</strong>.<br>
+      Einladende und Rezepte gelten für alle Events.
+    </div>
 
     <!-- Tabs -->
     <div class="settings-tabs">
-      <button type="button" class="settings-tab active" data-tab="whatsapp" onclick="switchSettingsTab('whatsapp')">WhatsApp</button>
-      <button type="button" class="settings-tab"        data-tab="einladungen" onclick="switchSettingsTab('einladungen')">Einladungen</button>
-      <button type="button" class="settings-tab"        data-tab="anlass" onclick="switchSettingsTab('anlass')">Anlass</button>
-      <button type="button" class="settings-tab"        data-tab="zitate" onclick="switchSettingsTab('zitate')">Zitate</button>
+      <button type="button" class="settings-tab active" data-tab="whatsapp" onclick="switchSettingsTab('whatsapp')">WhatsApp <span class="scope-badge event">Event</span></button>
+      <button type="button" class="settings-tab"        data-tab="einladungen" onclick="switchSettingsTab('einladungen')">Einladungen <span class="scope-badge global">Global</span></button>
+      <button type="button" class="settings-tab"        data-tab="anlass" onclick="switchSettingsTab('anlass')">Anlass <span class="scope-badge event">Event</span></button>
+      <button type="button" class="settings-tab"        data-tab="zitate" onclick="switchSettingsTab('zitate')">Zitate <span class="scope-badge event">Event</span></button>
       <button type="button" class="settings-tab"        data-tab="daten" onclick="switchSettingsTab('daten')">Daten</button>
     </div>
 
@@ -1849,13 +1860,21 @@
       <a href="https://docs.google.com/spreadsheets/d/1NP5llgg-jNO3E8qim9TCmtQKgnYi4fCL0FUJVWjSXaQ/edit" target="_blank" class="btn-secondary" style="width:100%;margin-top:0.6rem;display:block;text-align:center;text-decoration:none;">📄 Sheet öffnen</a>
 
       <label style="margin-top:1.6rem;padding-top:1.2rem;border-top:1px dashed var(--border);">Backup / Export</label>
-      <p class="settings-hint" style="margin-top:0.3rem;">Lädt die komplette Gästeliste als CSV herunter — kann in Excel geöffnet werden. Empfohlen vor jedem Import und für Jahres-Archive.</p>
-      <button class="btn-secondary" onclick="exportGuestsCSV()" style="width:100%;margin-top:0.6rem;">💾 Gästeliste als CSV exportieren</button>
+      <p class="settings-hint" style="margin-top:0.3rem;">Je ein CSV für Kontakte (Stammdaten, event-unabhängig) und für die Event-Rows des aktuell gewählten Events.</p>
+      <div style="display:flex;gap:0.5rem;margin-top:0.6rem;">
+        <button class="btn-secondary" onclick="exportContactsCSV()" style="flex:1;">💾 Kontakte CSV</button>
+        <button class="btn-secondary" onclick="exportCurrentEventCSV()" style="flex:1;">💾 Event-Rows CSV</button>
+      </div>
 
-      <label style="margin-top:1.6rem;padding-top:1.2rem;border-top:1px dashed var(--border);">Import (ersetzt alle Daten)</label>
-      <p class="settings-hint" style="margin-top:0.3rem;color:rgba(220,120,120,0.85);"><strong>⚠ Phase 2.1:</strong> CSV-Import ist vorübergehend deaktiviert. Das neue Schema (Kontakte + Event-Tabs) bekommt in Phase 2.2 einen angepassten Import.</p>
-      <input type="file" id="csv-import-file" accept=".csv,text/csv" disabled style="margin-top:0.6rem;width:100%;padding:0.5rem;background:rgba(12,25,31,0.35);border:1px solid var(--border);border-radius:6px;color:var(--mint);font-family:'Jost',sans-serif;font-size:0.85rem;opacity:0.5;" />
-      <button class="btn-secondary" onclick="previewImport()" style="width:100%;margin-top:0.6rem;opacity:0.5;" disabled>Datei prüfen</button>
+      <label style="margin-top:1.6rem;padding-top:1.2rem;border-top:1px dashed var(--border);">Import — Kontakte (Stammdaten)</label>
+      <p class="settings-hint" style="margin-top:0.3rem;color:rgba(220,120,120,0.85);"><strong>⚠ Achtung:</strong> Ersetzt den kompletten Kontakte-Tab. Zeilen ohne ID bekommen eine neue ID.</p>
+      <input type="file" id="csv-import-file-contacts" accept=".csv,text/csv" style="margin-top:0.6rem;width:100%;padding:0.5rem;background:rgba(12,25,31,0.35);border:1px solid var(--border);border-radius:6px;color:var(--mint);font-family:'Jost',sans-serif;font-size:0.85rem;" />
+      <button class="btn-secondary" onclick="previewImport('contacts')" style="width:100%;margin-top:0.6rem;">Kontakte-Datei prüfen</button>
+
+      <label style="margin-top:1.6rem;padding-top:1.2rem;border-top:1px dashed var(--border);">Import — Event-Rows (<span id="import-event-name">—</span>)</label>
+      <p class="settings-hint" style="margin-top:0.3rem;color:rgba(220,120,120,0.85);"><strong>⚠ Achtung:</strong> Ersetzt alle Zeilen des aktuell gewählten Events. ContactIDs müssen schon in Kontakte existieren, sonst entstehen verwaiste Zeilen.</p>
+      <input type="file" id="csv-import-file-event" accept=".csv,text/csv" style="margin-top:0.6rem;width:100%;padding:0.5rem;background:rgba(12,25,31,0.35);border:1px solid var(--border);border-radius:6px;color:var(--mint);font-family:'Jost',sans-serif;font-size:0.85rem;" />
+      <button class="btn-secondary" onclick="previewImport('event')" style="width:100%;margin-top:0.6rem;">Event-Datei prüfen</button>
     </div>
 
     <div class="modal-actions">
@@ -1875,7 +1894,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.002-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.003-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -1886,6 +1905,21 @@
   let allRows        = [];      // Event-Rows mit angereicherten Kontaktdaten (gemapte Shape, Rest funktioniert weiter)
   let allEvents      = [];      // Registry aller Events
   let currentEventKey = null;   // aktiver Event für Gästeliste
+
+  // Welche Settings sind pro Event (Rest ist global).
+  // Peter/Lars/Beatrice/Lea gelten für beide Events → einladende global.
+  // Texte, Daten, Templates sind pro Event unterschiedlich.
+  const EVENT_SCOPED_SETTINGS = new Set([
+    'anlassdatum',
+    'event_end_time',
+    'program_time_1', 'program_time_2', 'program_time_3',
+    'program_text_1', 'program_text_2', 'program_text_3',
+    'specials',
+    'zitate',
+    'wa_template_neu',
+    'wa_template_bestehend',
+  ]);
+  function settingScope_(key) { return EVENT_SCOPED_SETTINGS.has(key) ? currentEventKey : ''; }
   let editRowIdx     = null;
   let sortCol        = null;
   let sortDir        = 'asc';
@@ -1995,6 +2029,7 @@
     currentEventKey = key || null;
     if (currentEventKey) localStorage.setItem('gb-admin-current-event', currentEventKey);
     clearSelection();
+    loadSettings();  // Event-spezifische Settings neu laden
     loadData();
   }
 
@@ -2567,20 +2602,47 @@
     return '\ufeff' + lines.join('\r\n');  // UTF-8 BOM für Excel
   }
 
-  function exportGuestsCSV() {
-    const csv = rowsToCsv(allRows);
-    const now = new Date();
-    const stamp = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0')
-                + '_' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
+  // Legacy-compat (alte Settings-Buttons rufen das noch auf)
+  function exportGuestsCSV() { exportContactsCSV(); exportCurrentEventCSV(); }
+
+  function downloadCsv(csv, filename) {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
-    a.href = url;
-    a.download = 'gruenerbaum_gaeste_' + stamp + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+  function csvTimestamp() {
+    const n = new Date();
+    return n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0')
+         + '_' + String(n.getHours()).padStart(2,'0') + String(n.getMinutes()).padStart(2,'0');
+  }
+  const CSV_HEADER_KONTAKTE = ['ID','Vorname','Nachname','Mobile','Email','Admin-Notiz','Erstellt'];
+  const CSV_HEADER_EVENT    = ['ContactID','Vorname','Nachname','Status','Begleitung Vorname','Begleitung Nachname','Kinder','Einladend','Kommentar','Noshow','Updated'];
+
+  async function exportContactsCSV() {
+    try {
+      const json = await apiGet('getAllContacts');
+      const contacts = (json && json.contacts) || [];
+      const lines = [CSV_HEADER_KONTAKTE.map(csvEscape).join(';')];
+      for (const c of contacts) lines.push([c.id, c.vorname, c.nachname, c.mobile, c.email, c.admin_notiz, c.created].map(csvEscape).join(';'));
+      downloadCsv('﻿' + lines.join('\r\n'), 'gb_kontakte_' + csvTimestamp() + '.csv');
+    } catch(e) { alert('Fehler beim Export: ' + e.message); }
+  }
+
+  async function exportCurrentEventCSV() {
+    if (!currentEventKey) { alert('Kein Event ausgewählt.'); return; }
+    try {
+      const json = await apiGet('getEventRows', { eventKey: currentEventKey });
+      const rows = (json && json.rows) || [];
+      const lines = [CSV_HEADER_EVENT.map(csvEscape).join(';')];
+      for (const r of rows) lines.push([
+        r.contact_id, r.vorname, r.nachname, r.status, r.b_vorname, r.b_nachname,
+        r.kinder, r.einladend, r.kommentar, r.noshow ? '1' : '', r.updated,
+      ].map(csvEscape).join(';'));
+      downloadCsv('﻿' + lines.join('\r\n'), 'gb_event_' + currentEventKey + '_' + csvTimestamp() + '.csv');
+    } catch(e) { alert('Fehler beim Export: ' + e.message); }
   }
 
   // RFC-4180 CSV Parser (auto-detect , oder ; als Delimiter)
@@ -2616,51 +2678,77 @@
   }
 
   let pendingImportRows = null;
+  let pendingImportMode = null;  // 'contacts' | 'event'
 
-  function previewImport() {
-    const fileInput = document.getElementById('csv-import-file');
-    const file = fileInput.files[0];
+  function previewImport(mode) {
+    const inputId = (mode === 'event') ? 'csv-import-file-event' : 'csv-import-file-contacts';
+    const fileInput = document.getElementById(inputId);
+    const file = fileInput && fileInput.files[0];
     if (!file) { alert('Bitte CSV-Datei wählen.'); return; }
+    if (mode === 'event' && !currentEventKey) { alert('Erst einen Event oben auswählen.'); return; }
     const reader = new FileReader();
     reader.onload = e => {
       try {
         const parsed = parseCsv(e.target.result);
         if (parsed.length < 2) { alert('CSV enthält keine Datenzeilen.'); return; }
         const header = parsed[0].map(s => s.trim().toLowerCase());
-        // Mapping: Header-Name → Feldname
-        const map = {
-          'timestamp': 'timestamp', 'vorname': 'vorname', 'nachname': 'nachname',
-          'email': 'email', 'e-mail': 'email', 'tel': 'tel', 'telefon': 'tel', 'mobile': 'tel',
-          'begleitung vorname': 'b_vorname', 'begleitung nachname': 'b_nachname',
-          'kinder': 'bier', 'anzahl kinder': 'bier',
-          'einladend': 'einladend', 'kommentar': 'kommentar',
-          '2025': 'status_2025', 'status 2025': 'status_2025',
-          '2026': 'status_2026', 'status 2026': 'status_2026',
+
+        // Schema-spezifisches Mapping
+        const map = (mode === 'event') ? {
+          'contactid': 'contact_id', 'id': 'contact_id',
+          'status': 'status',
+          'begleitung vorname': 'b_vorname', 'b_vorname': 'b_vorname',
+          'begleitung nachname': 'b_nachname', 'b_nachname': 'b_nachname',
+          'kinder': 'kinder',
+          'einladend': 'einladend',
+          'kommentar': 'kommentar',
+          'noshow': 'noshow',
+          'updated': 'updated',
+        } : {
+          'id': 'id',
+          'vorname': 'vorname', 'nachname': 'nachname',
+          'mobile': 'mobile', 'tel': 'mobile', 'telefon': 'mobile',
+          'email': 'email', 'e-mail': 'email',
           'admin-notiz': 'admin_notiz', 'admin_notiz': 'admin_notiz', 'notiz': 'admin_notiz', 'interne notiz': 'admin_notiz',
+          'erstellt': 'created', 'created': 'created',
         };
         const colIdx = {};
         header.forEach((h, i) => { if (map[h]) colIdx[map[h]] = i; });
-        if (colIdx.vorname === undefined || colIdx.nachname === undefined) {
-          alert('CSV muss mindestens die Spalten "Vorname" und "Nachname" enthalten.');
-          return;
+
+        // Pflichtspalten prüfen
+        if (mode === 'event' && colIdx.contact_id === undefined) {
+          alert('Event-CSV braucht Spalte "ContactID".'); return;
         }
+        if (mode === 'contacts' && (colIdx.vorname === undefined || colIdx.nachname === undefined)) {
+          alert('Kontakte-CSV braucht Spalten "Vorname" und "Nachname".'); return;
+        }
+
         const rows = [];
         for (let i = 1; i < parsed.length; i++) {
           const r = parsed[i];
           const obj = {};
           for (const k in colIdx) obj[k] = (r[colIdx[k]] || '').trim();
-          if (!obj.vorname && !obj.nachname) continue;
+          if (mode === 'event') {
+            if (!obj.contact_id) continue;
+            obj.noshow = (obj.noshow || '').toLowerCase();
+            obj.noshow = (obj.noshow === '1' || obj.noshow === 'true' || obj.noshow === 'wahr' || obj.noshow === 'ja');
+          } else {
+            if (!obj.vorname && !obj.nachname) continue;
+          }
           rows.push(obj);
         }
         pendingImportRows = rows;
+        pendingImportMode = mode;
 
-        // Preview: erste 5 Zeilen
         const preview = rows.slice(0, 5).map(r =>
-          `<div style="font-size:0.78rem;color:var(--mint-dim);">${esc(r.vorname)} ${esc(r.nachname)} — ${esc(r.status_2026 || r.status_2025 || '')}</div>`
+          mode === 'event'
+            ? `<div style="font-size:0.78rem;color:var(--mint-dim);">${esc(r.contact_id)} — ${esc(r.status || '')}${r.noshow ? ' · noshow' : ''}</div>`
+            : `<div style="font-size:0.78rem;color:var(--mint-dim);">${esc(r.vorname)} ${esc(r.nachname)} — ${esc(r.mobile || '')}</div>`
         ).join('');
+        const title = mode === 'event' ? ('Event-Rows für ' + (currentEventKey || '?')) : 'Kontakte';
         document.getElementById('import-summary').innerHTML = `
-          <div><strong style="color:var(--lime);">${rows.length} Zeile(n)</strong> werden importiert.</div>
-          <div style="margin-top:0.5rem;color:var(--mint-dim);font-size:0.75rem;">Bestehend: ${allRows.length} Zeile(n) — werden vollständig ersetzt.</div>
+          <div><strong style="color:var(--lime);">${rows.length} Zeile(n)</strong> werden in <strong>${title}</strong> importiert.</div>
+          <div style="margin-top:0.5rem;color:var(--mint-dim);font-size:0.75rem;">⚠ Der komplette Zieltab wird ersetzt. Vorher Export machen!</div>
           <div style="margin-top:0.8rem;padding-top:0.6rem;border-top:1px dashed var(--border);">
             <div style="font-size:0.72rem;color:var(--mint-dim);margin-bottom:0.3rem;">Vorschau erste 5 Zeilen:</div>
             ${preview}
@@ -2677,11 +2765,26 @@
   function closeImportModal() {
     document.getElementById('import-modal').classList.remove('open');
     pendingImportRows = null;
+    pendingImportMode = null;
   }
   function closeImportOnOverlay(e) { if (e.target === document.getElementById('import-modal')) closeImportModal(); }
 
   async function doImport() {
-    alert('CSV-Import ist in Phase 2.1 vorübergehend deaktiviert. Das neue Schema (Kontakte-Tab + Event-Tabs) bekommt in Phase 2.2 einen angepassten Import mit zwei CSV-Files (Kontakte + Event-Rows).');
+    if (!pendingImportRows || !pendingImportMode) return;
+    const btn = document.querySelector('#import-modal .btn-save');
+    btn.textContent = 'Importiere …'; btn.disabled = true;
+    try {
+      if (pendingImportMode === 'contacts') {
+        await apiPost('replaceAllContacts', { rows: pendingImportRows });
+      } else {
+        await apiPost('replaceAllEventRows', { eventKey: currentEventKey, rows: pendingImportRows });
+      }
+      closeImportModal();
+      closeSettingsModal();
+      alert('Import gestartet. Daten werden neu geladen.');
+      setTimeout(() => { loadData(); loadContacts(); }, 1500);
+    } catch(e) { alert('Fehler: ' + e.message); }
+    finally { btn.textContent = 'Import durchführen'; btn.disabled = false; }
   }
 
   // ─── Column Resize ───
@@ -2853,6 +2956,12 @@ Peter & Lars`;
 
   // ─── Settings-Modal ───
   function openSettingsModal() {
+    const ev = allEvents.find(e => e.key === currentEventKey);
+    const evName = ev ? ev.name : (currentEventKey || '—');
+    const evEl = document.getElementById('settings-modal-event');
+    if (evEl) evEl.textContent = '· ' + evName;
+    const impName = document.getElementById('import-event-name');
+    if (impName) impName.textContent = evName;
     document.getElementById('wa-neu').value = getWaTemplateNeu();
     document.getElementById('wa-bestehend').value = getWaTemplateBestehend();
     document.getElementById('wa-use-desktop').checked = getWaUseDesktop();
@@ -3035,33 +3144,32 @@ Peter & Lars`;
 
   async function saveSettingKV(key, value) {
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'setSetting',
-          key: key,
-          value: value,
-        }),
-      });
+      // Backend-Scope: wenn Key event-scoped → mit eventKey speichern, sonst global
+      const scope = settingScope_(key);
+      const body = { key: key, value: value };
+      if (scope) body.eventKey = scope;
+      await apiPost('setSetting', body);
     } catch(e) { /* silent */ }
   }
 
   async function loadSettings() {
     try {
-      const res  = await fetch(APPS_SCRIPT_URL + '?action=getSettings&token=' + encodeURIComponent(API_TOKEN));
-      const json = await res.json();
+      // getSettings mit eventKey mergt global + event-specific (event überschreibt)
+      const params = currentEventKey ? { eventKey: currentEventKey } : {};
+      const json = await apiGet('getSettings', params);
       if (json && json.settings) {
-        // Einladende
+        // Einladende (global)
         if (typeof json.settings.einladende === 'string' && json.settings.einladende.trim()) {
           const list = json.settings.einladende.split('\n').map(s => s.trim()).filter(Boolean);
           if (list.length > 0) einladende = list;
         }
-        // Anlass-Settings
+        // Anlass-Settings (event-scoped) — werden aus merged Settings übernommen
         for (const k in anlassSettings) {
           if (json.settings[k] !== undefined && json.settings[k] !== '') {
             anlassSettings[k] = json.settings[k];
+          } else if (json.settings[k] === '') {
+            // explizit leer im Event-Scope → zurücksetzen auf Default (nicht bestehenden Wert behalten)
+            anlassSettings[k] = '';
           }
         }
       }
@@ -3070,17 +3178,9 @@ Peter & Lars`;
   }
 
   async function saveEinladendeSetting() {
+    // einladende sind global — ohne eventKey speichern
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'setSetting',
-          key: 'einladende',
-          value: einladende.join('\n'),
-        }),
-      });
+      await apiPost('setSetting', { key: 'einladende', value: einladende.join('\n') });
     } catch(e) { /* silent */ }
   }
 
@@ -3715,6 +3815,31 @@ Peter & Lars`;
           <div class="kpi-sub"><strong>${angemeldetRows.length}</strong> Zusagen · <strong>${abgemeldet}</strong> Absagen</div>
         </div>
       </div>`);
+
+    // Noshow-Rate — nur zeigen wenn Event in der Vergangenheit liegt (mind. 1 Noshow gesetzt)
+    const noshowCount = angemeldetRows.filter(r => r.noshow).length;
+    const noshowRate  = angemeldetRows.length > 0 ? Math.round(noshowCount / angemeldetRows.length * 100) : 0;
+    if (noshowCount > 0 || angemeldetRows.length === 0) {
+      cards.push(`
+        <div class="kpi">
+          <div class="kpi-label">Noshow-Rate</div>
+          <div>
+            <div class="kpi-value" style="color:#d9a84f;">${noshowRate}%</div>
+            <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${noshowRate}%;background:#d9a84f;"></div></div>
+            <div class="kpi-sub"><strong>${noshowCount}</strong> von <strong>${angemeldetRows.length}</strong> Angemeldeten nicht erschienen</div>
+          </div>
+        </div>`);
+    } else {
+      // Fall: keine Noshows markiert aber Anmeldungen vorhanden → Hinweis als Platzhalter
+      cards.push(`
+        <div class="kpi">
+          <div class="kpi-label">Noshow-Rate</div>
+          <div>
+            <div class="kpi-value small" style="opacity:0.6;">—</div>
+            <div class="kpi-sub">nach dem Event via Edit-Modal Noshow-Flag setzen</div>
+          </div>
+        </div>`);
+    }
 
     // 3. Erste Rückmeldung
     cards.push(`
