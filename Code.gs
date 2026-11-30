@@ -1,5 +1,5 @@
 /*
- * Wirtschaft zum Grünen Baum / Grüner Böög — Apps Script Backend
+ * Wirtschaft zum Grünen Baum / Grüner Böögg — Apps Script Backend
  * CLv1.003 — Phase 1 + Rezepte + deleteEventRow
  *
  * ACHTUNG: Komplett neue API. Alte Frontend-Calls (getAll, upsert, update)
@@ -223,7 +223,7 @@ function ensureEventTab_(eventKey) {
     const brand = m ? m[1].toLowerCase() : '';
     const jahr  = m ? parseInt(m[2], 10) : '';
     const name  = brand === 'gb' ? 'Grüner Baum ' + jahr
-                : brand === 'boog' ? 'Grüner Böög ' + jahr
+                : brand === 'boog' ? 'Grüner Böögg ' + jahr
                 : eventKey;
     writeNewRow_(evSheet, TAB_EVENTS, [eventKey, name, brand, jahr, '', false]);
   }

@@ -25,7 +25,7 @@
       --trans:      0.3s ease;
       --brand-accent: #b4dc3b;  /* Highlight-Farbe für Buttons/Badges (= lime bei Baum) */
     }
-    /* ── Brand: Böög ── Weiss + Zürich-Blau Grundfarben, Grün & Rot als Akzente */
+    /* ── Brand: Böögg ── Weiss + Zürich-Blau Grundfarben, Grün & Rot als Akzente */
     body.brand-boog {
       --pine:        #0b2f4d;         /* Zürich-Blau tief — äusserer Hintergrund */
       --holly:       #ffffff;         /* reinweiss — Card-Hintergrund */
@@ -43,7 +43,7 @@
     body.brand-boog .card {
       box-shadow: 0 6px 50px rgba(0,0,0,0.35);
     }
-    /* Logo-Wrap bei Böög etwas weniger Grün-Hintergrund drum rum */
+    /* Logo-Wrap bei Böögg etwas weniger Grün-Hintergrund drum rum */
     body.brand-boog .logo-wrap { background: transparent; }
 
     html, body {
@@ -410,7 +410,7 @@
     }
     .btn-submit:hover { background: rgba(180,220,59,0.22); border-color: var(--lime); }
     .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
-    /* Böög: Zürich-Blau als Primary-Akzent, Rot nur als kleiner Akzent */
+    /* Böögg: Zürich-Blau als Primary-Akzent, Rot nur als kleiner Akzent */
     body.brand-boog .btn-submit {
       background: rgba(0,99,166,0.08);
       border-color: rgba(0,99,166,0.55);
@@ -431,10 +431,10 @@
     body.brand-boog .welcome-body { color: var(--mint-dim); }
     body.brand-boog .welcome-hours-time,
     body.brand-boog .welcome-specials-item { color: var(--mint); }
-    /* Logo trägt den Titel schon — "Willkommen zur / Wirtschaft zum grünen Böög" ausblenden */
+    /* Logo trägt den Titel schon — "Willkommen zur / Wirtschaft zum grünen Böögg" ausblenden */
     body.brand-boog .welcome-lead,
     body.brand-boog .welcome-title { display: none; }
-    /* Logo etwas grösser bei Böög */
+    /* Logo etwas grösser bei Böögg */
     body.brand-boog .logo-wrap img { max-width: 320px; }
 
     /* Divider-Ornament ✦ — Grün als dezenter Akzent */
@@ -613,7 +613,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.010-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.011-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -793,7 +793,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.010-α</div>
+<div class="version-tag">CLv2.011-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -951,11 +951,11 @@
     const logo = document.querySelector('.logo-wrap img');
     if (logo) {
       logo.src = (brand === 'boog') ? 'logo-boog.png' : 'logo.png';
-      logo.alt = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum';
+      logo.alt = (brand === 'boog') ? 'Grüner Böögg' : 'Wirtschaft zum Grünen Baum';
     }
     const title = document.querySelector('.welcome-title');
-    if (title) title.textContent = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum';
-    document.title = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum 2026';
+    if (title) title.textContent = (brand === 'boog') ? 'Grüner Böögg' : 'Wirtschaft zum Grünen Baum';
+    document.title = (brand === 'boog') ? 'Grüner Böögg' : 'Wirtschaft zum Grünen Baum 2026';
     // Page-Favicon
     const fav = document.querySelector('link[rel="icon"]');
     if (fav && brand === 'boog') fav.href = 'favicon-boog.png';

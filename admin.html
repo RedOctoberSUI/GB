@@ -25,7 +25,7 @@
       --border:     rgba(199,234,210,0.22);
       --trans:      0.3s ease;
     }
-    /* Böög-Brand: Weiss + Zürich-Blau Grundfarben, Rot als Highlight */
+    /* Böögg-Brand: Weiss + Zürich-Blau Grundfarben, Rot als Highlight */
     body.brand-boog {
       --pine:        #002c4a;
       --holly:       #1d3d38;
@@ -1357,7 +1357,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.010-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.011-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1373,7 +1373,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.010-α</span>
+      <span class="topbar-version">CLv2.011-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1933,7 +1933,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.010-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.011-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -2074,14 +2074,14 @@
     loadData();
   }
 
-  // Admin-Topbar-Logo und Body-Class je nach Event (Baum vs Böög)
+  // Admin-Topbar-Logo und Body-Class je nach Event (Baum vs Böögg)
   function applyAdminBrand() {
     const brand = (currentEventKey || '').split('_')[0] || 'gb';
     document.body.classList.toggle('brand-boog', brand === 'boog');
     const logo = document.querySelector('.topbar-logo');
     if (logo) {
       logo.src = (brand === 'boog') ? 'logo-boog.png' : 'logo.png';
-      logo.alt = (brand === 'boog') ? 'GB — Grüner Böög' : 'WGB';
+      logo.alt = (brand === 'boog') ? 'GB — Grüner Böögg' : 'WGB';
     }
   }
 
@@ -2955,7 +2955,7 @@ Peter & Lars`;
     return s;
   }
 
-  // Public-URL pro Event-Brand: Baum → zumgruenenbaum.ch, Böög → zumgruenenboegg.ch.
+  // Public-URL pro Event-Brand: Baum → zumgruenenbaum.ch, Böögg → zumgruenenboegg.ch.
   // Lokal/Preview: fällt auf aktuelle Origin zurück (ohne admin.html im Pfad).
   function publicBaseForEvent_() {
     const brand = (currentEventKey || '').split('_')[0];
