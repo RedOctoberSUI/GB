@@ -1357,7 +1357,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.008-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.009-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1373,7 +1373,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.008-α</span>
+      <span class="topbar-version">CLv2.009-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1933,7 +1933,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.008-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.009-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -2955,14 +2955,24 @@ Peter & Lars`;
     return s;
   }
 
+  // Public-URL pro Event-Brand: Baum → zumgruenenbaum.ch, Böög → zumgruenenboegg.ch.
+  // Lokal/Preview: fällt auf aktuelle Origin zurück (ohne admin.html im Pfad).
+  function publicBaseForEvent_() {
+    const brand = (currentEventKey || '').split('_')[0];
+    const host = (location.hostname || '').toLowerCase();
+    const local = host === 'localhost' || host === '127.0.0.1' || host.indexOf('.local') >= 0;
+    if (local) return location.origin + location.pathname.replace(/admin\.html.*$/i, '');
+    if (brand === 'boog') return 'https://zumgruenenboegg.ch/';
+    return 'https://zumgruenenbaum.ch/';
+  }
+
   function buildWaMessage(r, category) {
     const t = category === 'bestehend' ? getWaTemplateBestehend()
             : category === 'neu'       ? getWaTemplateNeu()
             : getWaTemplateFor(r);
-    // {link} = personalisierter Public-Link mit ?c=<contact_id>
-    // Basis-URL ist der aktuelle Host (so läuft dev + prod automatisch korrekt)
-    const base = location.origin + location.pathname.replace(/admin\.html.*$/i, '');
-    const link = r.contact_id ? (base + 'index.html?c=' + encodeURIComponent(r.contact_id)) : (base + 'index.html');
+    // {link} = personalisierter Public-Link mit ?c=<contact_id>, host-brand-korrekt
+    const base = publicBaseForEvent_();
+    const link = r.contact_id ? (base + '?c=' + encodeURIComponent(r.contact_id)) : base;
     return t
       .replace(/\{vorname\}/g,  r.vorname   || '')
       .replace(/\{nachname\}/g, r.nachname  || '')

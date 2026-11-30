@@ -608,7 +608,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.008-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.009-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -788,7 +788,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.008-α</div>
+<div class="version-tag">CLv2.009-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -907,7 +907,7 @@
   // Localhost/andere: Fallback auf active_event (für lokale Tests via Preview).
   function brandForHost_() {
     const h = (location.hostname || '').toLowerCase();
-    if (h.indexOf('gruenerboog') >= 0) return 'boog';
+    if (h.indexOf('zumgruenenboegg') >= 0 || h.indexOf('gruenerboog') >= 0 || h.indexOf('gruener-boog') >= 0) return 'boog';
     if (h.indexOf('zumgruenenbaum') >= 0 || h.indexOf('gruener-baum') >= 0) return 'gb';
     // Fallback: Brand aus active_event (für lokale Preview)
     return (activeEventKey || '').split('_')[0] || 'gb';
