@@ -797,6 +797,7 @@
     .noshow-cell { text-align: center; }
     .noshow-check { accent-color: #d9a84f; cursor: pointer; transform: scale(1.1); }
     .noshow-mark { color: #d9a84f; font-weight: 600; font-size: 1rem; }
+    .personen-cell { text-align: center; font-weight: 600; color: var(--lime); letter-spacing: 0.02em; }
     .notiz-view {
       display: inline-block; max-width: 220px; white-space: nowrap;
       overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
@@ -1320,7 +1321,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.001-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.002-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1336,7 +1337,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.001-α</span>
+      <span class="topbar-version">CLv2.002-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1386,18 +1387,15 @@
       <select id="filter-einladend" onchange="applyFilter()">
         <option value="">Alle</option>
       </select>
-      <span class="filter-label" style="margin-left:0.5rem">Filter</span>
+      <span class="filter-label" style="margin-left:0.5rem">Status</span>
       <select id="filter-typ" onchange="applyFilter()">
-        <option value="">Alle Typen</option>
-        <option value="__angemeldet__">Angemeldet (Solo + Begleitung)</option>
-        <option value="Solo">Solo</option>
-        <option value="Mit Begleitung">Mit Begleitung</option>
-        <option value="Absage">Absage</option>
+        <option value="">Alle</option>
         <option value="Einzuladen">Einzuladen</option>
         <option value="Einladung gesendet">Einladung gesendet</option>
+        <option value="Anmeldung">Anmeldung</option>
+        <option value="Absage">Abmeldung</option>
         <option value="PNG">PNG</option>
-        <option value="Offen">Offen (ohne Antwort)</option>
-        <option value="__duplicates__">⚠ Doppelte Einträge (Name / Email / Mobile)</option>
+        <option value="Offen">Offen</option>
       </select>
       <span class="filter-label" style="margin-left:0.5rem">Suche</span>
       <input type="text" id="filter-search" placeholder="Vor- oder Nachname …" oninput="applyFilter()" style="width:auto;min-width:180px;padding:0.4rem 0.85rem 0.4rem 0;font-size:0.82rem;" />
@@ -1612,14 +1610,13 @@
         </select>
       </div>
       <div class="full">
-        <label for="an-status">Status 2026</label>
+        <label for="an-status">Status</label>
         <select id="an-status">
           <option value="">— Offen —</option>
           <option value="Einzuladen">Einzuladen</option>
           <option value="Einladung gesendet">Einladung gesendet</option>
-          <option value="Angemeldet">Angemeldet (Solo)</option>
-          <option value="Angemeldet-mit">Angemeldet (mit Begleitung)</option>
-          <option value="Abgemeldet">Abgemeldet</option>
+          <option value="Angemeldet">Anmeldung</option>
+          <option value="Abgemeldet">Abmeldung</option>
           <option value="PNG">PNG (Persona non Grata)</option>
         </select>
       </div>
@@ -1872,14 +1869,13 @@
 <div class="status-popover" id="status-popover">
   <div class="status-popover-item" onclick="setStatus('Einzuladen')"><span class="badge badge-einzuladen">Einzuladen</span></div>
   <div class="status-popover-item" onclick="setStatus('Einladung gesendet')"><span class="badge badge-einladung-gesendet">Einladung gesendet</span></div>
-  <div class="status-popover-item" onclick="setStatus('Angemeldet')"><span class="badge badge-solo">Solo</span></div>
-  <div class="status-popover-item" onclick="setStatus('Angemeldet-mit')"><span class="badge badge-begleitung">Begleitung</span></div>
+  <div class="status-popover-item" onclick="setStatus('Angemeldet')"><span class="badge badge-solo">Anmeldung</span></div>
   <div class="status-popover-item" onclick="setStatus('Abgemeldet')"><span class="badge badge-absage">Abmeldung</span></div>
   <div class="status-popover-item" onclick="setStatus('PNG')"><span class="badge badge-png">PNG</span></div>
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.001-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.002-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -1921,7 +1917,7 @@
     else if (status === 'PNG')                 typ = 'PNG';
     else if (status === 'Einzuladen')          typ = 'Einzuladen';
     else if (status === 'Einladung gesendet')  typ = 'Einladung gesendet';
-    else if (status === 'Angemeldet')          typ = (row.b_vorname || '').trim() ? 'Mit Begleitung' : 'Solo';
+    else if (status === 'Angemeldet')          typ = 'Anmeldung';
     else                                       typ = 'Offen';
     return {
       _rowIndex:   row._rowIndex,          // Event-Tab-Zeile (nur fürs Debugging)
@@ -2018,14 +2014,22 @@
   // ─── Badge helper ───
   function badgeForTyp(typ) {
     switch (typ) {
-      case 'Solo':               return '<span class="badge badge-solo badge-clickable">Solo</span>';
-      case 'Mit Begleitung':     return '<span class="badge badge-begleitung badge-clickable">Begleitung</span>';
+      case 'Anmeldung':          return '<span class="badge badge-solo badge-clickable">Anmeldung</span>';
       case 'Absage':             return '<span class="badge badge-absage badge-clickable">Abmeldung</span>';
       case 'PNG':                return '<span class="badge badge-png badge-clickable">PNG</span>';
       case 'Einzuladen':         return '<span class="badge badge-einzuladen badge-clickable">Einzuladen</span>';
       case 'Einladung gesendet': return '<span class="badge badge-einladung-gesendet badge-clickable">Einladung gesendet</span>';
       default:                   return '<span class="badge badge-offen badge-clickable">Offen</span>';
     }
+  }
+
+  // Personen-Formel: "1" alleine, "2" mit Begleitung, "2+2" mit Begleitung + 2 Kids
+  function personenFormel(r) {
+    if (r.typ !== 'Anmeldung') return '';
+    const hasBegl = (r.b_vorname || '').trim() !== '';
+    const erw = 1 + (hasBegl ? 1 : 0);
+    const kids = parseInt(r.bier, 10) || 0;
+    return kids > 0 ? (erw + '+' + kids) : String(erw);
   }
 
   // ─── Status-Popover ───
@@ -2053,20 +2057,17 @@
     if (popoverRowIdx === null) return;
     const idx = popoverRowIdx;  // cachen bevor Popover schliesst!
     const r = allRows[idx];
-    let statusValue = newStatus;
-    if (newStatus === 'Angemeldet-mit') statusValue = 'Angemeldet';
+    const statusValue = newStatus;
     const updated = { ...r,
       year_2026:   statusValue,
       status_2026: statusValue,
     };
-    if (statusValue === '') updated.typ = 'Offen';
-    else if (statusValue === 'Abgemeldet') updated.typ = 'Absage';
-    else if (statusValue === 'PNG') updated.typ = 'PNG';
-    else if (statusValue === 'Einzuladen') updated.typ = 'Einzuladen';
+    if      (statusValue === '')                   updated.typ = 'Offen';
+    else if (statusValue === 'Abgemeldet')         updated.typ = 'Absage';
+    else if (statusValue === 'PNG')                updated.typ = 'PNG';
+    else if (statusValue === 'Einzuladen')         updated.typ = 'Einzuladen';
     else if (statusValue === 'Einladung gesendet') updated.typ = 'Einladung gesendet';
-    else if (statusValue === 'Angemeldet') {
-      updated.typ = newStatus === 'Angemeldet-mit' ? 'Mit Begleitung' : (updated.b_vorname ? 'Mit Begleitung' : 'Solo');
-    }
+    else if (statusValue === 'Angemeldet')         updated.typ = 'Anmeldung';
 
     closeStatusPopover();
 
@@ -2116,25 +2117,15 @@
 
     const status = document.getElementById('an-status').value;
 
-    let typ;
-    if (status === 'Abgemeldet') typ = 'Absage';
-    else if (status === 'PNG') typ = 'PNG';
-    else if (status === 'Einzuladen') typ = 'Einzuladen';
-    else if (status === 'Einladung gesendet') typ = 'Einladung gesendet';
-    else if (status === 'Angemeldet-mit') typ = 'Mit Begleitung';
-    else if (status === 'Angemeldet') typ = val('an-b-vorname') ? 'Mit Begleitung' : 'Solo';
-    else typ = 'Offen';
-
-    let statusValue = status === 'Angemeldet-mit' ? 'Angemeldet' : status;
-
-    // Payload für publicSubmit (das Backend macht Upsert per Name/ID)
+    // Payload für publicSubmit (Backend macht Upsert per Name/ID).
+    // status geht 1:1 ans Backend; Begleitung/Kinder werden mitgesendet aber
+    // bestimmen keinen Status mehr (nur noch 'Angemeldet' / 'Abgemeldet' etc.).
     const payload = {
       eventKey: currentEventKey,
       data: {
         vorname: vn, nachname: nn,
         email: val('an-email'), mobile: normTel,
-        typ: typ === 'Mit Begleitung' ? 'MitBegleitung' : typ,
-        status: statusValue,  // Direkt-Status für Fälle wie PNG/Einzuladen
+        status: status,
         b_vorname:  val('an-b-vorname'),
         b_nachname: val('an-b-nachname'),
         kinder:     val('an-kinder') || '',
@@ -3617,14 +3608,13 @@ Peter & Lars`;
     const rows = allRows.filter(r => (r.vorname||'').trim() || (r.nachname||'').trim());
 
     // Grundzahlen
-    const angemeldetRows = rows.filter(r => r.typ === 'Solo' || r.typ === 'Mit Begleitung');
+    const angemeldetRows = rows.filter(r => r.typ === 'Anmeldung');
     const abgemeldet     = rows.filter(r => r.typ === 'Absage').length;
     const einzuladen     = rows.filter(r => r.typ === 'Einzuladen').length;
     const einlGesendet   = rows.filter(r => r.typ === 'Einladung gesendet').length;
     const png            = rows.filter(r => r.typ === 'PNG').length;
-    const begleitung     = rows.filter(r => r.typ === 'Mit Begleitung').length;
-    const personenTotal  = angemeldetRows.length + begleitung + rows.filter(r => r.typ === 'Mit Begleitung' && r.b_vorname).length * 0; // begleitung schon einmal gezählt
-    // korrekte Rechnung: 1 pro Angemeldet + 1 pro Begleitung-Person
+    const begleitung     = angemeldetRows.filter(r => (r.b_vorname || '').trim() !== '').length;
+    // Personen: 1 pro Anmeldung + 1 pro Begleitperson (Kids separat gezählt)
     const personen = angemeldetRows.length + begleitung;
 
     subtitle.textContent = personen + ' Personen bereits angemeldet · '
@@ -3660,7 +3650,7 @@ Peter & Lars`;
     const byInviter = {};
     for (const r of angemeldetRows) {
       const k = (r.einladend || '(leer)').trim() || '(leer)';
-      const persons = 1 + (r.typ === 'Mit Begleitung' ? 1 : 0);
+      const persons = 1 + ((r.b_vorname || '').trim() !== '' ? 1 : 0);
       byInviter[k] = (byInviter[k] || 0) + persons;
     }
     const inviterRank = Object.entries(byInviter).sort((a,b) => b[1] - a[1]);
@@ -3935,10 +3925,10 @@ Peter & Lars`;
 
   function renderStats() {
     const rows = getScopedRows();
-    const anmeldungen = rows.filter(r => r.typ === 'Solo' || r.typ === 'Mit Begleitung');
+    const anmeldungen = rows.filter(r => r.typ === 'Anmeldung');
     const total      = anmeldungen.length;
-    const solo       = rows.filter(r => r.typ === 'Solo').length;
-    const begleitung = rows.filter(r => r.typ === 'Mit Begleitung').length;
+    const begleitung = anmeldungen.filter(r => (r.b_vorname || '').trim() !== '').length;
+    const kids       = anmeldungen.reduce((s, r) => s + (parseInt(r.bier, 10) || 0), 0);
     const personen   = total + begleitung;
     const absagen    = rows.filter(r => r.typ === 'Absage').length;
     const offen      = rows.filter(r => r.typ === 'Offen').length;
@@ -3946,13 +3936,12 @@ Peter & Lars`;
     const gesendet   = rows.filter(r => r.typ === 'Einladung gesendet').length;
     const png        = rows.filter(r => r.typ === 'PNG').length;
 
-    document.getElementById('count-badge').textContent = personen;
+    document.getElementById('count-badge').textContent = personen + (kids > 0 ? '+' + kids : '');
 
     let cards = '';
     cards += `<div class="stat-card"><div class="stat-label">Anmeldungen</div><div class="stat-val">${total}</div></div>`;
-    cards += `<div class="stat-card"><div class="stat-label">Solo</div><div class="stat-val">${solo}</div></div>`;
     cards += `<div class="stat-card lime"><div class="stat-label">Mit Begleitung</div><div class="stat-val">${begleitung}</div></div>`;
-    cards += `<div class="stat-card"><div class="stat-label">Personen total</div><div class="stat-val">${personen}</div></div>`;
+    cards += `<div class="stat-card"><div class="stat-label">Personen total</div><div class="stat-val">${personen}${kids > 0 ? ' <span style="font-size:0.7rem;opacity:0.7">+ ' + kids + ' Kids</span>' : ''}</div></div>`;
     cards += `<div class="stat-card red"><div class="stat-label">Absagen</div><div class="stat-val">${absagen}</div></div>`;
     if (einzuladen > 0) cards += `<div class="stat-card"><div class="stat-label">Einzuladen</div><div class="stat-val" style="color:rgba(60,130,220,0.95)">${einzuladen}</div></div>`;
     if (gesendet > 0)   cards += `<div class="stat-card"><div class="stat-label">Einladung gesendet</div><div class="stat-val" style="color:rgba(120,180,230,0.95)">${gesendet}</div></div>`;
@@ -4025,9 +4014,7 @@ Peter & Lars`;
     const q   = (document.getElementById('filter-search').value || '').trim().toLowerCase();
     const ein = document.getElementById('filter-einladend').value;
     let filtered = getScopedRows();
-    if (typ === '__angemeldet__') filtered = filtered.filter(r => r.typ === 'Solo' || r.typ === 'Mit Begleitung');
-    else if (typ === '__duplicates__') filtered = findDuplicateGroups(filtered);
-    else if (typ) filtered = filtered.filter(r => r.typ === typ);
+    if (typ) filtered = filtered.filter(r => r.typ === typ);
     if (ein === '__empty__') filtered = filtered.filter(r => !(r.einladend || '').trim());
     else if (ein) filtered = filtered.filter(r => (r.einladend || '') === ein);
     if (q) {
@@ -4050,6 +4037,7 @@ Peter & Lars`;
     { key: 'vorname',    label: 'Vorname' },
     { key: 'nachname',   label: 'Nachname' },
     { key: 'typ',        label: 'Status' },
+    { key: 'personen',   label: 'Pers.' },
     { key: 'noshow',     label: 'Noshow' },
     { key: 'einladend',  label: 'Einladend' },
     { key: 'email',      label: 'E-Mail' },
@@ -4086,7 +4074,7 @@ Peter & Lars`;
       const globalIdx = allRows.indexOf(r);
       const typBadge = badgeForTyp(r.typ);
       // Readonly: bearbeiten nur über Edit-Modal
-      const noshowCell = r.noshow
+      const noshowCell = (r.typ === 'Anmeldung' && r.noshow)
         ? '<span class="noshow-mark" title="War angemeldet, aber nicht erschienen">✓</span>'
         : '<span style="color:var(--mint-dim);font-size:0.7rem;opacity:0.5;">–</span>';
       const rowClass = r.typ === 'PNG' ? 'row-png' : (r.noshow ? 'row-noshow' : '');
@@ -4098,6 +4086,7 @@ Peter & Lars`;
         <td>${esc(r.vorname)}</td>
         <td>${esc(r.nachname)}</td>
         <td><span class="status-cell" data-idx="${globalIdx}" onclick="openStatusPopover(event, ${globalIdx})">${typBadge}</span></td>
+        <td class="personen-cell">${esc(personenFormel(r))}</td>
         <td class="noshow-cell">${noshowCell}</td>
         <td>${esc(r.einladend)}</td>
         <td>${esc(r.email)}</td>
@@ -4126,22 +4115,17 @@ Peter & Lars`;
     const q   = (document.getElementById('filter-search').value || '').trim().toLowerCase();
     const ein = document.getElementById('filter-einladend').value;
     let rows = getScopedRows();
-    if (typ === '__angemeldet__') rows = rows.filter(r => r.typ === 'Solo' || r.typ === 'Mit Begleitung');
-    else if (typ === '__duplicates__') rows = findDuplicateGroups(rows);
-    else if (typ) rows = rows.filter(r => r.typ === typ);
+    if (typ) rows = rows.filter(r => r.typ === typ);
     if (ein === '__empty__') rows = rows.filter(r => !(r.einladend || '').trim());
     else if (ein) rows = rows.filter(r => (r.einladend || '') === ein);
     if (q) rows = rows.filter(r =>
       (r.vorname  || '').toLowerCase().includes(q) ||
       (r.nachname || '').toLowerCase().includes(q)
     );
-    // Beim Duplikat-Filter die Gruppierung erhalten — nicht sortieren
-    if (typ !== '__duplicates__') {
-      rows.sort((a, b) => {
-        const av = (a[key]||'').toString().toLowerCase(), bv = (b[key]||'').toString().toLowerCase();
-        return av < bv ? (sortDir==='asc'?-1:1) : av > bv ? (sortDir==='asc'?1:-1) : 0;
-      });
-    }
+    rows.sort((a, b) => {
+      const av = (a[key]||'').toString().toLowerCase(), bv = (b[key]||'').toString().toLowerCase();
+      return av < bv ? (sortDir==='asc'?-1:1) : av > bv ? (sortDir==='asc'?1:-1) : 0;
+    });
     renderTable(rows);
   }
 
@@ -4196,7 +4180,7 @@ Peter & Lars`;
     else if (s === 'PNG')                  updated.typ = 'PNG';
     else if (s === 'Einzuladen')           updated.typ = 'Einzuladen';
     else if (s === 'Einladung gesendet')   updated.typ = 'Einladung gesendet';
-    else if (s === 'Angemeldet')           updated.typ = updated.b_vorname ? 'Mit Begleitung' : 'Solo';
+    else if (s === 'Angemeldet')           updated.typ = 'Anmeldung';
     else                                   updated.typ = 'Offen';
     const btn = document.querySelector('#modal-overlay .btn-save');
     btn.textContent = '…'; btn.disabled = true;
