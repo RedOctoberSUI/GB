@@ -23,6 +23,20 @@
       --red:        #c0392b;
       --border:     rgba(199,234,210,0.22);
       --trans:      0.3s ease;
+      --brand-accent: #b4dc3b;  /* Highlight-Farbe für Buttons/Badges (= lime bei Baum) */
+    }
+    /* ── Brand: Böög ── Weiss/Zürich-Blau Grundfarben, Grün Hintergrund, Rot Highlight (Constaffel) */
+    body.brand-boog {
+      --pine:        #002c4a;         /* dunkleres Zürich-Blau */
+      --holly:       #1d3d38;         /* Grün bleibt — Buchsbaum-Kostüm als Hintergrund */
+      --holly-light: #244540;
+      --mint:        #ffffff;         /* Weiss */
+      --mint-dim:    rgba(255,255,255,0.68);
+      --mint-faint:  rgba(255,255,255,0.14);
+      --lime:        #0074c2;         /* Zürich-Blau als Primary-Akzent */
+      --red:         #d1332f;         /* Constaffel-Rot */
+      --border:      rgba(255,255,255,0.25);
+      --brand-accent:#d1332f;         /* Rot als Highlight für Buttons/CTA */
     }
 
     html, body {
@@ -389,6 +403,22 @@
     }
     .btn-submit:hover { background: rgba(180,220,59,0.22); border-color: var(--lime); }
     .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+    /* Böög: Submit-Button als Constaffel-Rot-Highlight (nicht blau) */
+    body.brand-boog .btn-submit {
+      background: rgba(209,51,47,0.14);
+      border-color: rgba(209,51,47,0.55);
+      color: var(--red);
+    }
+    body.brand-boog .btn-submit:hover {
+      background: rgba(209,51,47,0.26);
+      border-color: var(--red);
+    }
+    body.brand-boog .btn-anmeldung {
+      color: var(--lime);  /* bleibt Zürich-Blau */
+    }
+    body.brand-boog .btn-anmeldung:hover { background: rgba(0,116,194,0.14); border-color: var(--lime); }
+    /* Böög: Titel-Shadow mit tieferem Blau statt Grün */
+    body.brand-boog .welcome-title { text-shadow: 2px 2px 0 var(--pine); }
     .btn-submit-red {
       background: rgba(192,57,43,0.12);
       border-color: rgba(220,100,90,0.4);
@@ -553,7 +583,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.005-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.006-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -733,7 +763,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.005-α</div>
+<div class="version-tag">CLv2.006-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -848,18 +878,21 @@
     }
   }
 
-  // Button-Text und Banderole an active_event anpassen
+  // Button-Text, Banderole und Brand an active_event anpassen
   function applyActiveEventState() {
     const btn = document.querySelector('#screen-pw .btn-submit');
+    // Brand aus event_key ableiten (z.B. 'gb_2026' → 'gb', 'boog_2027' → 'boog')
+    const brand = (activeEventKey || '').split('_')[0] || 'gb';
+    document.body.classList.toggle('brand-boog', brand === 'boog');
+    applyBrandAssets(brand);
+
     if (!btn) return;
     if (activeEventKey) {
       btn.textContent = 'Anmelden';
-      // Banderole ausblenden/aktualisieren wenn aktiv
       const band = document.getElementById('banderole');
       if (band) band.style.display = 'none';
       const card = document.querySelector('.card');
       if (card) card.classList.remove('has-banderole');
-      // Specials-Text ggf. auf etwas Passenderes umstellen
       const spec = document.querySelector('.welcome-specials-item');
       if (spec && (publicSettings.event_date)) {
         const d = parseIsoDate(publicSettings.event_date);
@@ -868,6 +901,20 @@
     } else {
       btn.textContent = 'Betriebsferien';
     }
+  }
+
+  function applyBrandAssets(brand) {
+    const logo = document.querySelector('.logo-wrap img');
+    if (logo) {
+      logo.src = (brand === 'boog') ? 'logo-boog.svg' : 'logo.png';
+      logo.alt = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum';
+    }
+    const title = document.querySelector('.welcome-title');
+    if (title) title.textContent = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum';
+    document.title = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum 2026';
+    // Page-Favicon
+    const fav = document.querySelector('link[rel="icon"]');
+    if (fav && brand === 'boog') fav.href = 'logo-boog.svg';
   }
 
   async function loadContactFromUrl() {

@@ -25,6 +25,18 @@
       --border:     rgba(199,234,210,0.22);
       --trans:      0.3s ease;
     }
+    /* Böög-Brand: Weiss + Zürich-Blau Grundfarben, Rot als Highlight */
+    body.brand-boog {
+      --pine:        #002c4a;
+      --holly:       #1d3d38;
+      --holly-light: #244540;
+      --mint:        #ffffff;
+      --mint-dim:    rgba(255,255,255,0.68);
+      --mint-faint:  rgba(255,255,255,0.14);
+      --lime:        #0074c2;
+      --red:         #d1332f;
+      --border:      rgba(255,255,255,0.25);
+    }
 
     html, body {
       min-height: 100%;
@@ -805,6 +817,19 @@
     }
     .scope-badge.event  { background: rgba(197,238,141,0.18); color: #c5ee8d; border: 1px solid rgba(197,238,141,0.35); }
     .scope-badge.global { background: rgba(120,180,230,0.18); color: #78b4e6; border: 1px solid rgba(120,180,230,0.35); }
+    .field-readonly {
+      background: rgba(1,42,22,0.55) !important;
+      opacity: 0.85;
+      cursor: not-allowed;
+      color: var(--mint-dim) !important;
+    }
+    .field-stammdaten-hint {
+      font-size: 0.55rem; font-weight: 400; opacity: 0.55;
+      padding: 0.08rem 0.4rem; border-radius: 8px;
+      background: rgba(120,180,230,0.14); color: #78b4e6;
+      border: 1px solid rgba(120,180,230,0.28);
+      margin-left: 0.3rem; vertical-align: 2px; letter-spacing: 0.06em; text-transform: uppercase;
+    }
     .notiz-view {
       display: inline-block; max-width: 220px; white-space: nowrap;
       overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
@@ -1328,7 +1353,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.005-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.006-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1344,7 +1369,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.005-α</span>
+      <span class="topbar-version">CLv2.006-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1532,10 +1557,14 @@
     <div class="modal-title">Anmeldung anpassen</div>
     <div class="ornament"><span class="ornament-inner">✦</span></div>
     <div class="modal-grid">
-      <div><label for="m-vorname">Vorname</label><input type="text" id="m-vorname" /></div>
-      <div><label for="m-nachname">Nachname</label><input type="text" id="m-nachname" /></div>
-      <div><label for="m-email">E-Mail</label><input type="email" id="m-email" /></div>
-      <div><label for="m-tel">Mobile</label><input type="tel" id="m-tel" /></div>
+      <div><label for="m-vorname">Vorname <span class="field-stammdaten-hint">Stammdaten</span></label><input type="text" id="m-vorname" readonly class="field-readonly" /></div>
+      <div><label for="m-nachname">Nachname <span class="field-stammdaten-hint">Stammdaten</span></label><input type="text" id="m-nachname" readonly class="field-readonly" /></div>
+      <div><label for="m-email">E-Mail <span class="field-stammdaten-hint">Stammdaten</span></label><input type="email" id="m-email" readonly class="field-readonly" /></div>
+      <div><label for="m-tel">Mobile <span class="field-stammdaten-hint">Stammdaten</span></label><input type="tel" id="m-tel" readonly class="field-readonly" /></div>
+      <div class="full" style="margin:0;padding:0.5rem 0.8rem;background:rgba(1,42,22,0.35);border:1px dashed rgba(174,222,189,0.25);border-radius:6px;font-size:0.72rem;color:var(--mint-dim);display:flex;align-items:center;justify-content:space-between;gap:0.8rem;">
+        <span>Vor-/Nachname, E-Mail und Mobile sind Stammdaten — ändern geht nur über die <strong>Kontakte-Seite</strong>.</span>
+        <button type="button" class="btn-secondary" style="font-size:0.7rem;padding:0.3rem 0.6rem;white-space:nowrap;" onclick="openContactFromEdit()">Kontakt bearbeiten →</button>
+      </div>
       <div><label for="m-b-vorname">Begl. Vorname</label><input type="text" id="m-b-vorname" /></div>
       <div><label for="m-b-nachname">Begl. Nachname</label><input type="text" id="m-b-nachname" /></div>
       <div><label for="m-kinder">Kinder</label><input type="number" id="m-kinder" min="0" /></div>
@@ -1900,7 +1929,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.005-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.006-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -2029,14 +2058,27 @@
                     : (active ? active.key
                     : (allEvents[0] ? allEvents[0].key : null));
     if (sel && currentEventKey) sel.value = currentEventKey;
+    applyAdminBrand();
   }
 
   function switchEvent(key) {
     currentEventKey = key || null;
     if (currentEventKey) localStorage.setItem('gb-admin-current-event', currentEventKey);
+    applyAdminBrand();
     clearSelection();
     loadSettings();  // Event-spezifische Settings neu laden
     loadData();
+  }
+
+  // Admin-Topbar-Logo und Body-Class je nach Event (Baum vs Böög)
+  function applyAdminBrand() {
+    const brand = (currentEventKey || '').split('_')[0] || 'gb';
+    document.body.classList.toggle('brand-boog', brand === 'boog');
+    const logo = document.querySelector('.topbar-logo');
+    if (logo) {
+      logo.src = (brand === 'boog') ? 'logo-boog.svg' : 'logo.png';
+      logo.alt = (brand === 'boog') ? 'GB — Grüner Böög' : 'WGB';
+    }
   }
 
 
@@ -4309,6 +4351,22 @@ Peter & Lars`;
   function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); editRowIdx = null; }
   function closeModalOnOverlay(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
 
+  // Vom Edit-Modal direkt zum Kontakt-Modal wechseln
+  async function openContactFromEdit() {
+    if (editRowIdx === null) return;
+    const r = allRows[editRowIdx];
+    if (!r || !r.contact_id) return;
+    // Sicherstellen dass allContacts geladen ist
+    if (allContacts.length === 0) {
+      try {
+        const j = await apiGet('getAllContacts');
+        allContacts = (j && j.contacts) || [];
+      } catch(e) { /* silent */ }
+    }
+    closeModal();
+    openContactModal(r.contact_id);
+  }
+
   async function saveEdit() {
     const r = allRows[editRowIdx];
     const rawTelEdit = val('m-tel');
@@ -4343,17 +4401,13 @@ Peter & Lars`;
     const btn = document.querySelector('#modal-overlay .btn-save');
     btn.textContent = '…'; btn.disabled = true;
     try {
-      // 1) Stammdaten in Kontakte-Tab
-      await apiPost('saveContactStammdaten', {
-        data: {
-          id:          r.contact_id,
-          vorname:     updated.vorname,
-          nachname:    updated.nachname,
-          mobile:      updated.tel,
-          email:       updated.email,
-          admin_notiz: updated.admin_notiz,
-        },
-      });
+      // 1) Stammdaten: nur Admin-Notiz kann hier geändert werden
+      //    (Vor-/Nachname, E-Mail, Mobile sind readonly → Kontakte-Seite)
+      if ((updated.admin_notiz || '') !== (r.admin_notiz || '')) {
+        await apiPost('saveContactStammdaten', {
+          data: { id: r.contact_id, admin_notiz: updated.admin_notiz },
+        });
+      }
       // 2) Event-Daten in Anmeldungen_<eventKey>
       await apiPost('saveEventStatus', {
         eventKey:  currentEventKey,
