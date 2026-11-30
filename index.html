@@ -443,8 +443,18 @@
     /* Specials bei Böögg ausblenden (Winterpause-Text nicht passend) */
     body.brand-boog .welcome-specials { display: none; }
 
-    /* Divider-Ornament ✦ — Grün als dezenter Akzent */
-    body.brand-boog .ornament-inner { color: var(--boog-green); }
+    /* Divider-Ornament: bei Böögg kleine Zürich-Flagge statt ✦ */
+    body.brand-boog .ornament-inner { font-size: 0; letter-spacing: 0; color: transparent; }
+    body.brand-boog .ornament-inner::before {
+      content: '';
+      display: inline-block;
+      width: 16px; height: 11px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'><rect x='0' y='0' width='20' height='14' fill='%230063a6'/><polygon points='0,14 20,0 20,14' fill='%23ffffff'/></svg>");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      vertical-align: -1px;
+    }
 
     /* Ornament-Linien subtil blau */
     body.brand-boog .ornament::before,
@@ -632,7 +642,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.012-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.013-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -812,7 +822,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.012-α</div>
+<div class="version-tag">CLv2.013-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -969,7 +979,7 @@
   function applyBrandAssets(brand) {
     const logo = document.querySelector('.logo-wrap img');
     if (logo) {
-      logo.src = (brand === 'boog') ? 'logo-boog.png' : 'logo.png';
+      logo.src = (brand === 'boog') ? 'logo-boog.svg' : 'logo.png';
       logo.alt = (brand === 'boog') ? 'Grüner Böögg' : 'Wirtschaft zum Grünen Baum';
     }
     const title = document.querySelector('.welcome-title');
