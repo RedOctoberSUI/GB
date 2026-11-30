@@ -431,6 +431,11 @@
     body.brand-boog .welcome-body { color: var(--mint-dim); }
     body.brand-boog .welcome-hours-time,
     body.brand-boog .welcome-specials-item { color: var(--mint); }
+    /* Logo trägt den Titel schon — "Willkommen zur / Wirtschaft zum grünen Böög" ausblenden */
+    body.brand-boog .welcome-lead,
+    body.brand-boog .welcome-title { display: none; }
+    /* Logo etwas grösser bei Böög */
+    body.brand-boog .logo-wrap img { max-width: 320px; }
 
     /* Divider-Ornament ✦ — Grün als dezenter Akzent */
     body.brand-boog .ornament-inner { color: var(--boog-green); }
@@ -608,7 +613,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.009-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.010-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -788,7 +793,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.009-α</div>
+<div class="version-tag">CLv2.010-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -945,7 +950,7 @@
   function applyBrandAssets(brand) {
     const logo = document.querySelector('.logo-wrap img');
     if (logo) {
-      logo.src = (brand === 'boog') ? 'logo-boog.svg' : 'logo.png';
+      logo.src = (brand === 'boog') ? 'logo-boog.png' : 'logo.png';
       logo.alt = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum';
     }
     const title = document.querySelector('.welcome-title');
@@ -953,7 +958,7 @@
     document.title = (brand === 'boog') ? 'Grüner Böög' : 'Wirtschaft zum Grünen Baum 2026';
     // Page-Favicon
     const fav = document.querySelector('link[rel="icon"]');
-    if (fav && brand === 'boog') fav.href = 'logo-boog.svg';
+    if (fav && brand === 'boog') fav.href = 'favicon-boog.png';
   }
 
   async function loadContactFromUrl() {
