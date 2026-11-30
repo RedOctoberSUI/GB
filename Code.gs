@@ -1,6 +1,6 @@
 /*
  * Wirtschaft zum Grünen Baum / Grüner Böög — Apps Script Backend
- * CLv1.002 — Phase 1: Neue Datenstruktur (Kontakte + Event-Tabs)
+ * CLv1.003 — Phase 1 + Rezepte + deleteEventRow
  *
  * ACHTUNG: Komplett neue API. Alte Frontend-Calls (getAll, upsert, update)
  * funktionieren NICHT mehr. Frontend-Umstellung in Phase 2.
@@ -93,7 +93,7 @@ function doGet(e) {
 
   const action = params.action || '';
   try {
-    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.002' });
+    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.003' });
     if (action === 'listEvents')        return jsonResponse({ ok: true, events: listEvents_() });
     if (action === 'getContactById')    return jsonResponse({ ok: true, contact: getContactById_(params.id) });
     if (action === 'getContactByName')  return jsonResponse({ ok: true, contact: getContactByName_(params.vorname, params.nachname) });
@@ -102,6 +102,7 @@ function doGet(e) {
     if (action === 'getEventRow')       return jsonResponse({ ok: true, row: getEventRow_(params.eventKey, params.contactId) });
     if (action === 'getSettings')       return jsonResponse({ ok: true, settings: getSettings_(params.eventKey) });
     if (action === 'getWishes')         return jsonResponse({ ok: true, wishes: getAllWishes_() });
+    if (action === 'getRecipes')        return jsonResponse({ ok: true, recipes: getAllRecipes_() });
     return jsonResponse({ ok: false, error: 'Unknown action: ' + action });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err), stack: err && err.stack });
@@ -118,7 +119,10 @@ function doPost(e) {
     if (action === 'deleteContact')         return handleDeleteContact_(body);
     if (action === 'mergeContacts')         return handleMergeContacts_(body);
     if (action === 'saveEventStatus')       return handleSaveEventStatus_(body);
+    if (action === 'deleteEventRow')        return handleDeleteEventRow_(body);
     if (action === 'setNoshow')             return handleSetNoshow_(body);
+    if (action === 'saveRecipe')            return handleSaveRecipe_(body);
+    if (action === 'deleteRecipe')          return handleDeleteRecipe_(body);
     if (action === 'publicSubmit')          return handlePublicSubmit_(body);
     if (action === 'setSetting')            return handleSetSetting_(body);
     if (action === 'addWish')               return handleAddWish_(body);
@@ -176,6 +180,8 @@ const TEXT_COLS_BY_TAB = {
   // Settings/Wishes: beide Spalten als Text
   [TAB_SETTINGS]: [1, 2],
   [TAB_WISHES]:   [1, 2],
+  // Rezepte: ID + Titel + Subtitel + Info + Zutaten + Zubereitung als Text
+  ['Rezepte']:    [1, 2, 3, 4, 5, 6],
 };
 
 /*
@@ -791,4 +797,95 @@ function formatValue_(v) {
     return y + '-' + mo + '-' + d;
   }
   return v.toString();
+}
+
+// ─── deleteEventRow ──────────────────────────────────────────────────────
+
+function handleDeleteEventRow_(body) {
+  const eventKey  = (body.eventKey  || '').toString().trim();
+  const contactId = (body.contactId || '').toString().trim();
+  if (!eventKey)  return jsonResponse({ ok: false, error: 'eventKey fehlt' });
+  if (!contactId) return jsonResponse({ ok: false, error: 'contactId fehlt' });
+  const ss = openSheet_();
+  const evSheet = ss.getSheetByName(ANMELDUNGEN_PREFIX + eventKey);
+  if (!evSheet) return jsonResponse({ ok: false, error: 'Event-Tab nicht gefunden' });
+  const row = findEventRowIndex_(evSheet, contactId);
+  if (row < 0) return jsonResponse({ ok: false, error: 'Event-Zeile nicht gefunden' });
+  evSheet.deleteRow(row);
+  return jsonResponse({ ok: true, action: 'deleted', row: row });
+}
+
+// ─── Rezepte (global, event-unabhängig) ───────────────────────────────────
+
+const TAB_RECIPES = 'Rezepte';
+const R_HEADERS = ['ID', 'Titel', 'Untertitel', 'Info', 'Zutaten', 'Zubereitung', 'Erstellt', 'Updated'];
+const R_COL = { id: 1, title: 2, subtitle: 3, info: 4, ingredients: 5, preparation: 6, created: 7, updated: 8 };
+
+function getRecipesSheet_() {
+  const ss = openSheet_();
+  return ensureTab_(ss, TAB_RECIPES, R_HEADERS);
+}
+
+function getAllRecipes_() {
+  const sheet = getRecipesSheet_();
+  const last = sheet.getLastRow();
+  if (last <= 1) return [];
+  const data = sheet.getRange(2, 1, last - 1, R_HEADERS.length).getValues();
+  const out = [];
+  for (let i = 0; i < data.length; i++) {
+    const r = data[i];
+    const id = (r[R_COL.id - 1] || '').toString().trim();
+    if (!id) continue;
+    out.push({
+      _rowIndex:   i + 2,
+      id:          id,
+      title:       (r[R_COL.title - 1] || '').toString(),
+      subtitle:    (r[R_COL.subtitle - 1] || '').toString(),
+      info:        (r[R_COL.info - 1] || '').toString(),
+      ingredients: (r[R_COL.ingredients - 1] || '').toString(),
+      preparation: (r[R_COL.preparation - 1] || '').toString(),
+      created:     formatValue_(r[R_COL.created - 1]),
+      updated:     formatValue_(r[R_COL.updated - 1]),
+    });
+  }
+  return out;
+}
+
+function handleSaveRecipe_(body) {
+  const r = body.recipe || {};
+  const title = (r.title || '').toString().trim();
+  if (!title) return jsonResponse({ ok: false, error: 'Titel fehlt' });
+  const sheet = getRecipesSheet_();
+  const now = new Date().toLocaleString('de-CH');
+  let id = (r.id || '').toString().trim();
+
+  if (id) {
+    // Update bestehendes Rezept
+    const existing = getAllRecipes_().find(x => x.id === id);
+    if (!existing) return jsonResponse({ ok: false, error: 'Rezept ' + id + ' nicht gefunden' });
+    const row = existing._rowIndex;
+    sheet.getRange(row, R_COL.title).setValue(title);
+    sheet.getRange(row, R_COL.subtitle).setValue(r.subtitle || '');
+    sheet.getRange(row, R_COL.info).setValue(r.info || '');
+    sheet.getRange(row, R_COL.ingredients).setValue(r.ingredients || '');
+    sheet.getRange(row, R_COL.preparation).setValue(r.preparation || '');
+    sheet.getRange(row, R_COL.updated).setValue(now);
+    return jsonResponse({ ok: true, action: 'updated', id: id });
+  }
+  // Neu
+  id = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
+  writeNewRow_(sheet, TAB_RECIPES, [
+    id, title, r.subtitle || '', r.info || '', r.ingredients || '', r.preparation || '', now, now,
+  ]);
+  return jsonResponse({ ok: true, action: 'created', id: id });
+}
+
+function handleDeleteRecipe_(body) {
+  const id = (body.id || '').toString().trim();
+  if (!id) return jsonResponse({ ok: false, error: 'id fehlt' });
+  const sheet = getRecipesSheet_();
+  const existing = getAllRecipes_().find(x => x.id === id);
+  if (!existing) return jsonResponse({ ok: false, error: 'Rezept nicht gefunden' });
+  sheet.deleteRow(existing._rowIndex);
+  return jsonResponse({ ok: true, action: 'deleted', id: id });
 }
