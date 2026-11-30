@@ -144,19 +144,49 @@ function setupSchema() {
 
 function ensureTab_(ss, name, headers) {
   let sheet = ss.getSheetByName(name);
+  const isNew = !sheet;
   if (!sheet) {
     sheet = ss.insertSheet(name);
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
-    return sheet;
-  }
-  // Header prüfen & bei Bedarf ergänzen
-  if (sheet.getLastColumn() < headers.length) {
+  } else if (sheet.getLastColumn() < headers.length) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.setFrozenRows(1);
   }
+  // Text-Format gezielt auf die Spalten, die Werte wie '+41...', '044...'
+  // oder '=foo' enthalten können (verhindert Formel-/Date-Interpretation).
+  // Booleans und echte Dates bleiben ohne @-Format.
+  const textCols = TEXT_COLS_BY_TAB[name] || TEXT_COLS_BY_PREFIX_(name);
+  if (textCols && textCols.length) {
+    for (const col of textCols) {
+      sheet.getRange(2, col, sheet.getMaxRows() - 1, 1).setNumberFormat('@');
+    }
+  }
   return sheet;
+}
+
+// Welche Spalten pro Tab müssen Text-Format haben?
+const TEXT_COLS_BY_TAB = {
+  // Kontakte: ID, Vorname, Nachname, Mobile, Email, Admin-Notiz
+  //           (created darf echtes Datum sein)
+  [TAB_KONTAKTE]: [K_COL.id, K_COL.vorname, K_COL.nachname, K_COL.mobile, K_COL.email, K_COL.admin_notiz],
+  // Events-Registry: key, name, brand (jahr/datum/aktiv native)
+  [TAB_EVENTS]:   [EV_COL.key, EV_COL.name, EV_COL.brand],
+  // Settings/Wishes: beide Spalten als Text
+  [TAB_SETTINGS]: [1, 2],
+  [TAB_WISHES]:   [1, 2],
+};
+
+function TEXT_COLS_BY_PREFIX_(name) {
+  // Anmeldungen_<key>: alle String-Spalten text (noshow bleibt bool)
+  if (name.indexOf(ANMELDUNGEN_PREFIX) === 0) {
+    return [E_COL.contact_id, E_COL.status, E_COL.b_vorname, E_COL.b_nachname,
+            E_COL.kinder, E_COL.einladend, E_COL.kommentar];
+  }
+  // Settings_<key>: beide Spalten text
+  if (name.indexOf(SETTINGS_PREFIX) === 0) return [1, 2];
+  return null;
 }
 
 function ensureEventTab_(eventKey) {
