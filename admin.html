@@ -1328,7 +1328,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.004-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.005-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1344,7 +1344,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.004-α</span>
+      <span class="topbar-version">CLv2.005-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1788,7 +1788,7 @@
       </div>
       <textarea id="wa-bestehend" class="settings-textarea"></textarea>
 
-      <p class="settings-hint">Platzhalter: <code>{vorname}</code> · <code>{nachname}</code> · <code>{einladend}</code> — werden pro Gast automatisch ersetzt.</p>
+      <p class="settings-hint">Platzhalter: <code>{vorname}</code> · <code>{nachname}</code> · <code>{einladend}</code> · <code>{link}</code> (personalisierter Anmeldelink mit Contact-ID) — werden pro Gast automatisch ersetzt.</p>
 
       <div style="margin-top:1.4rem;padding-top:1.2rem;border-top:1px dashed var(--border);">
         <label style="display:flex;align-items:center;gap:0.6rem;margin-top:0;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:0.85rem;color:var(--mint);font-weight:300;">
@@ -1855,7 +1855,13 @@
 
     <!-- Tab 5: Daten -->
     <div class="settings-pane" data-pane="daten">
-      <label style="margin-top:0;">Google Sheet</label>
+      <label style="margin-top:0;">Public live schalten <span class="scope-badge global" style="margin-left:0.3rem;">Global</span></label>
+      <p class="settings-hint" style="margin-top:0.3rem;">Welches Event wird gerade auf <code>zumgruenenbaum.ch</code> gezeigt? Leer = Winterpause (keine Anmeldung möglich).</p>
+      <select id="s-active-event" onchange="saveActiveEvent(this.value)" style="width:100%;margin-top:0.6rem;background:rgba(1,42,22,0.4);color:#c7eada;border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.7rem;font-family:'Jost',sans-serif;font-size:0.85rem;">
+        <option value="">— Winterpause (nichts live) —</option>
+      </select>
+
+      <label style="margin-top:1.6rem;padding-top:1.2rem;border-top:1px dashed var(--border);">Google Sheet</label>
       <p class="settings-hint" style="margin-top:0.3rem;">Direkt-Link in die Datenquelle (Test-Sheet in Phase 2, später Prod-Sheet).</p>
       <a href="https://docs.google.com/spreadsheets/d/1NP5llgg-jNO3E8qim9TCmtQKgnYi4fCL0FUJVWjSXaQ/edit" target="_blank" class="btn-secondary" style="width:100%;margin-top:0.6rem;display:block;text-align:center;text-decoration:none;">📄 Sheet öffnen</a>
 
@@ -1894,7 +1900,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.004-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.005-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -2907,10 +2913,15 @@ Peter & Lars`;
     const t = category === 'bestehend' ? getWaTemplateBestehend()
             : category === 'neu'       ? getWaTemplateNeu()
             : getWaTemplateFor(r);
+    // {link} = personalisierter Public-Link mit ?c=<contact_id>
+    // Basis-URL ist der aktuelle Host (so läuft dev + prod automatisch korrekt)
+    const base = location.origin + location.pathname.replace(/admin\.html.*$/i, '');
+    const link = r.contact_id ? (base + 'index.html?c=' + encodeURIComponent(r.contact_id)) : (base + 'index.html');
     return t
       .replace(/\{vorname\}/g,  r.vorname   || '')
       .replace(/\{nachname\}/g, r.nachname  || '')
-      .replace(/\{einladend\}/g,r.einladend || '');
+      .replace(/\{einladend\}/g,r.einladend || '')
+      .replace(/\{link\}/g,     link);
   }
 
   function isMobile() {
@@ -2962,6 +2973,23 @@ Peter & Lars`;
     if (evEl) evEl.textContent = '· ' + evName;
     const impName = document.getElementById('import-event-name');
     if (impName) impName.textContent = evName;
+
+    // Active-Event-Dropdown befüllen
+    const actSel = document.getElementById('s-active-event');
+    if (actSel) {
+      const opts = ['<option value="">— Winterpause (nichts live) —</option>']
+        .concat(allEvents.map(e => `<option value="${esc(e.key)}">${esc(e.name)}</option>`));
+      actSel.innerHTML = opts.join('');
+      // Aktuellen Wert aus loaded settings holen (anlassSettings oder dedicated)
+      (async () => {
+        try {
+          const j = await apiGet('getSettings');
+          const cur = (j && j.settings && j.settings.active_event) || '';
+          actSel.value = cur;
+        } catch(e) { /* silent */ }
+      })();
+    }
+
     document.getElementById('wa-neu').value = getWaTemplateNeu();
     document.getElementById('wa-bestehend').value = getWaTemplateBestehend();
     document.getElementById('wa-use-desktop').checked = getWaUseDesktop();
@@ -3180,6 +3208,13 @@ Peter & Lars`;
     try {
       await apiPost('setSetting', { key: 'einladende', value: einladende.join('\n') });
     } catch(e) { /* silent */ }
+  }
+
+  async function saveActiveEvent(key) {
+    // active_event ist global — steuert welches Event auf Public gezeigt wird
+    try {
+      await apiPost('setSetting', { key: 'active_event', value: key || '' });
+    } catch(e) { alert('Fehler beim Speichern: ' + e.message); }
   }
 
   function refreshEinladendeDropdowns() {

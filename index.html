@@ -439,6 +439,17 @@
     select option { background: var(--holly); color: var(--mint); }
 
     .input-error { border-color: rgba(220,100,90,0.8) !important; }
+    /* Phase 3: Vorname/Nachname via ?c=<id> vorbefüllt und gelockt */
+    .field-locked {
+      opacity: 0.85;
+      background: rgba(1,42,22,0.55) !important;
+      cursor: not-allowed;
+      padding-right: 2rem;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aedebd' stroke-width='1.5' opacity='0.6'><rect x='5' y='11' width='14' height='10' rx='2'/><path d='M8 11V7a4 4 0 018 0v4'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 0.6rem center;
+      background-size: 14px 14px;
+    }
     .error-msg { font-size: 0.902rem; color: rgba(230,150,140,0.95); margin-top: 0.8rem; }
     /* ── Char-Counter ── */
     .char-counter {
@@ -541,8 +552,8 @@
           </div>
         </div>
         <div style="margin-top:1.3rem;"></div>
-        <button class="btn-submit" onclick="showWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv0.093 · @ Schmutzli and Santas Little Helpers</p>
+        <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.005-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -722,12 +733,37 @@
   </div>
 </div>
 
-<div class="version-tag">CLv0.093</div>
+<div class="version-tag">CLv2.005-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwwxiEIW7zYPQJx3WNZhEm8xmmhi239uCJ8COleqDfat7j8t7eHM520kbFbg4b6kII/exec';
+  // Phase-3-Testbetrieb gegen Test-Sheet. Go-Live: URL auf Prod-Deployment umstellen.
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxT-u2rtKCTHAr40yTVALxiXjcA0aGuna4mIo1zKrhQcHXVfHTpQn4QeVsbL2s1WLgDRw/exec';
   const API_TOKEN       = 'oEmhvp6yDaS7XVAp3q2MyhsELMClhtq-';
+
+  // ══════ Zentrale API-Helper ══════
+  async function apiGet(action, params) {
+    const qs = new URLSearchParams(Object.assign({ token: API_TOKEN, action: action }, params || {})).toString();
+    const res = await fetch(APPS_SCRIPT_URL + '?' + qs);
+    return await res.json();
+  }
+  async function apiPost(action, body) {
+    return fetch(APPS_SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ token: API_TOKEN, action: action }, body || {})),
+    });
+  }
+
+  // ══════ Phase 3: Contact-ID + Active Event ══════
+  function getUrlParam(name) {
+    const m = new URLSearchParams(window.location.search);
+    return m.get(name) || '';
+  }
+  let activeEventKey = null;    // aus Settings 'active_event'
+  let currentContact = null;    // aus getContactById, wenn ?c=<id> gesetzt
+  let currentContactId = getUrlParam('c') || '';
+  let currentEventRow = null;   // existierende Event-Zeile dieses Kontakts, falls vorhanden
 
   // ══════ Settings (aus Sheet Tab "Settings") ══════
   const WOCHENTAGE = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
@@ -787,8 +823,13 @@
 
     // 2. Frisch vom Sheet holen und ggf. neu anwenden + Cache aktualisieren
     try {
-      const res  = await fetch(APPS_SCRIPT_URL + '?action=getSettings&token=' + encodeURIComponent(API_TOKEN));
-      const json = await res.json();
+      // Phase 3: Zuerst active_event aus globalen Settings holen
+      const globalJson = await apiGet('getSettings');
+      activeEventKey = (globalJson && globalJson.settings && globalJson.settings.active_event) || null;
+
+      // Dann event-spezifische Settings mergen (falls active_event gesetzt)
+      const params = activeEventKey ? { eventKey: activeEventKey } : {};
+      const json = await apiGet('getSettings', params);
       if (json && json.settings) {
         for (const k in publicSettings) {
           if (json.settings[k] !== undefined && json.settings[k] !== '') {
@@ -798,8 +839,102 @@
         try { localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(publicSettings)); } catch(e) {}
         applyPublicSettings();
       }
+      applyActiveEventState();
     } catch(e) { /* silent — verwende Cache/Defaults */ }
+
+    // 3. Wenn ?c=<id> und active_event: Kontakt-Stammdaten + Event-Row holen
+    if (currentContactId && activeEventKey) {
+      await loadContactFromUrl();
+    }
   }
+
+  // Button-Text und Banderole an active_event anpassen
+  function applyActiveEventState() {
+    const btn = document.querySelector('#screen-pw .btn-submit');
+    if (!btn) return;
+    if (activeEventKey) {
+      btn.textContent = 'Anmelden';
+      // Banderole ausblenden/aktualisieren wenn aktiv
+      const band = document.getElementById('banderole');
+      if (band) band.style.display = 'none';
+      const card = document.querySelector('.card');
+      if (card) card.classList.remove('has-banderole');
+      // Specials-Text ggf. auf etwas Passenderes umstellen
+      const spec = document.querySelector('.welcome-specials-item');
+      if (spec && (publicSettings.event_date)) {
+        const d = parseIsoDate(publicSettings.event_date);
+        if (d) spec.innerHTML = 'Nächstes Fest: <strong>' + fmtDateLong(d) + '</strong>';
+      }
+    } else {
+      btn.textContent = 'Betriebsferien';
+    }
+  }
+
+  async function loadContactFromUrl() {
+    try {
+      const j = await apiGet('getContactById', { id: currentContactId });
+      if (j && j.ok && j.contact) {
+        currentContact = j.contact;
+        // Formular-Felder vorbefüllen
+        setField('f-vorname',  currentContact.vorname);
+        setField('f-nachname', currentContact.nachname);
+        setField('f-email',    currentContact.email);
+        setField('f-tel',      currentContact.mobile);
+        // Vorname/Nachname LOCKEN (Hard-Lock, Entscheidung 30.11.2026)
+        lockField('f-vorname');
+        lockField('f-nachname');
+        // Absage-Screen vorbefüllen
+        setField('a-vorname',  currentContact.vorname);
+        setField('a-nachname', currentContact.nachname);
+        lockField('a-vorname');
+        lockField('a-nachname');
+
+        // Existierenden Event-Status prüfen
+        try {
+          const er = await apiGet('getEventRow', { eventKey: activeEventKey, contactId: currentContactId });
+          if (er && er.ok && er.row) {
+            currentEventRow = er.row;
+            applyExistingStatusBanner(er.row);
+          }
+        } catch(e) { /* silent */ }
+      } else {
+        // ID nicht gefunden — kein Hard-Fail, aber Hinweis
+        console.warn('Contact-ID nicht gefunden:', currentContactId);
+      }
+    } catch(e) { console.warn('loadContactFromUrl error', e); }
+  }
+
+  function setField(id, value) {
+    const el = document.getElementById(id);
+    if (el && value !== undefined && value !== null) el.value = value;
+  }
+  function lockField(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.readOnly = true;
+    el.setAttribute('data-locked', '1');
+    el.title = 'Dieser Name gehört zu deiner persönlichen Einladung. Melde dich bei Peter oder Lars, falls hier etwas nicht stimmt.';
+    el.classList.add('field-locked');
+  }
+
+  function applyExistingStatusBanner(row) {
+    // Zeige im Welcome-Screen einen Hinweis dass schon Status existiert
+    const spec = document.querySelector('.welcome-specials-item');
+    if (!spec) return;
+    const name = (currentContact?.vorname || '') + (currentContact?.nachname ? ' ' + currentContact.nachname : '');
+    const btn = document.querySelector('#screen-pw .btn-submit');
+    if (row.status === 'Angemeldet') {
+      spec.innerHTML = `Hoi <strong>${esc(name.trim())}</strong> — du bist bereits angemeldet.`;
+      if (btn) btn.textContent = 'Anmeldung ändern';
+    } else if (row.status === 'Abgemeldet') {
+      spec.innerHTML = `Hoi <strong>${esc(name.trim())}</strong> — du hast bereits abgesagt.`;
+      if (btn) btn.textContent = 'Anmeldung ändern';
+    } else if (row.status === 'Einladung gesendet' || row.status === 'Einzuladen') {
+      spec.innerHTML = `Hoi <strong>${esc(name.trim())}</strong> — wir freuen uns auf deine Antwort!`;
+    }
+  }
+
+  function esc(s) { return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
   function applyPublicSettings() {
     const s = publicSettings;
@@ -893,9 +1028,15 @@
 
   document.getElementById('pw-input').addEventListener('keydown', e => { if (e.key==='Enter') checkPassword(); });
 
-  function showWinterpause() {
-    alert('Die Wirtschaft ist in der Winterpause.\n\nVielen Dank für das wunderbare Fest 2026 — wir sehen uns beim nächsten Mal im November 2027 wieder.\n\nBis bald!\nPeter & Lars');
+  // Phase 3: Bei Klick auf CTA entscheiden ob Winterpause oder Anmelde-Flow
+  function openPwOrWinterpause() {
+    if (!activeEventKey) {
+      alert('Die Wirtschaft ist in der Winterpause.\n\nDer nächste Anlass ist noch nicht freigeschaltet.\n\nBis bald!\nPeter & Lars');
+      return;
+    }
+    openPwModal();
   }
+  function showWinterpause() { openPwOrWinterpause(); }
 
   function openPwModal() {
     document.getElementById('pw-modal-overlay').classList.add('open');
@@ -993,25 +1134,25 @@
     btn.innerHTML = '<span class="spinner"></span>Wird gesendet …';
 
     const payload = {
-      token:     API_TOKEN,
-      typ:       mit ? 'Mit Begleitung' : 'Solo',
-      vorname:   val('f-vorname'),
-      nachname:  val('f-nachname'),
-      email:     val('f-email'),
-      tel:       val('f-tel'),
-      b_vorname: mit ? val('f-b-vorname') : '',
-      b_nachname:mit ? val('f-b-nachname') : '',
-      bier:      val('f-kinder') || '0',
-      kommentar: val('f-kommentar'),
-      timestamp: new Date().toLocaleString('de-CH'),
+      eventKey: activeEventKey,
+      data: {
+        // Bei vorbefüllter contactId: Vorname/Nachname aus Kontakt (gelockt), Backend
+        // identifiziert per contactId und ignoriert Name-Match
+        contactId: currentContactId || undefined,
+        vorname:   val('f-vorname'),
+        nachname:  val('f-nachname'),
+        email:     val('f-email'),
+        mobile:    val('f-tel'),
+        typ:       mit ? 'MitBegleitung' : 'Solo',
+        b_vorname: mit ? val('f-b-vorname') : '',
+        b_nachname:mit ? val('f-b-nachname') : '',
+        kinder:    val('f-kinder') || '0',
+        kommentar: val('f-kommentar'),
+      },
     };
 
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method:'POST', mode:'no-cors',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify(payload)
-      });
+      await apiPost('publicSubmit', payload);
       document.getElementById('success-headline').innerHTML = mit
         ? 'Wir freuen uns<br>auf Euch!'
         : 'Wir freuen uns<br>auf Dich!';
@@ -1049,18 +1190,16 @@
     btn.innerHTML = '<span class="spinner"></span>Wird gesendet …';
 
     const payload = {
-      token: API_TOKEN,
-      typ:'Absage', vorname:vn, nachname:nn,
-      email:'', tel:'', b_vorname:'', b_nachname:'',
-      bier:'0', kommentar: val('a-grund'),
-      timestamp: new Date().toLocaleString('de-CH'),
+      eventKey: activeEventKey,
+      data: {
+        contactId: currentContactId || undefined,
+        vorname: vn, nachname: nn,
+        typ: 'Absage',
+        kommentar: val('a-grund'),
+      },
     };
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method:'POST', mode:'no-cors',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify(payload)
-      });
+      await apiPost('publicSubmit', payload);
       window.location.href = 'https://www.pampers.ch';
     } catch(e) {
       btn.disabled = false; btn.innerHTML = 'Absage absenden';
