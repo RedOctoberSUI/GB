@@ -1328,7 +1328,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.003-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.004-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1344,7 +1344,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.003-α</span>
+      <span class="topbar-version">CLv2.004-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1894,7 +1894,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.003-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.004-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
@@ -3162,15 +3162,13 @@ Peter & Lars`;
         if (typeof json.settings.einladende === 'string' && json.settings.einladende.trim()) {
           const list = json.settings.einladende.split('\n').map(s => s.trim()).filter(Boolean);
           if (list.length > 0) einladende = list;
+        } else {
+          einladende = ['Beatrice', 'Peter', 'Lars', 'Lea'];
         }
-        // Anlass-Settings (event-scoped) — werden aus merged Settings übernommen
+        // Anlass-Settings: beim Event-Wechsel komplett aus Settings rebuilden;
+        // Keys die im neuen Merge fehlen sollen leer sein (nicht Altwert behalten).
         for (const k in anlassSettings) {
-          if (json.settings[k] !== undefined && json.settings[k] !== '') {
-            anlassSettings[k] = json.settings[k];
-          } else if (json.settings[k] === '') {
-            // explizit leer im Event-Scope → zurücksetzen auf Default (nicht bestehenden Wert behalten)
-            anlassSettings[k] = '';
-          }
+          anlassSettings[k] = (json.settings[k] !== undefined) ? json.settings[k] : '';
         }
       }
     } catch(e) { /* fallback: default */ }
