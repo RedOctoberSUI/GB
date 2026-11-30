@@ -442,6 +442,8 @@
     body.brand-boog .welcome-text-boog { display: block; }
     /* Specials bei Böögg ausblenden (Winterpause-Text nicht passend) */
     body.brand-boog .welcome-specials { display: none; }
+    /* Öffnungszeiten weg: keine Info vor Passwort-Eingabe */
+    .welcome-hours { display: none; }
 
     /* Divider-Ornament: bei Böögg kleine Zürich-Flagge statt ✦ */
     body.brand-boog .ornament-inner { font-size: 0; letter-spacing: 0; color: transparent; }
@@ -642,7 +644,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.014-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.015-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -822,7 +824,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.014-α</div>
+<div class="version-tag">CLv2.015-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
