@@ -435,7 +435,18 @@
     body.brand-boog .welcome-lead,
     body.brand-boog .welcome-title { display: none; }
     /* Logo etwas grösser bei Böögg */
-    body.brand-boog .logo-wrap img { max-width: 440px; filter: none; }
+    /* Bei Böögg: hartcodiertes Baum-Logo verstecken, eigenes Böögg-Logo per CSS-background rendern.
+       So wird das Baum-PNG nie sichtbar — kein Flash beim Laden. */
+    body.brand-boog .logo-wrap img { display: none; }
+    body.brand-boog .logo-wrap::before {
+      content: '';
+      display: block;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      background: url('logo-boog.svg') center/contain no-repeat;
+    }
     /* Welcome-Text pro Brand togglen */
     .welcome-text-boog { display: none; }
     body.brand-boog .welcome-text-baum { display: none; }
@@ -599,6 +610,19 @@
   </style>
 </head>
 <body>
+<!-- Phase-4-Pre-Boot: Brand sofort aus Hostname setzen, damit kein Baum-Flash kommt.
+     Logo wechselt via CSS (.logo-wrap::before mit background-image), damit kein JS-Delay. -->
+<script>
+  (function() {
+    var h = (location.hostname || '').toLowerCase();
+    if (h.indexOf('zumgruenenboegg') >= 0 || h.indexOf('gruenerboog') >= 0 || h.indexOf('gruener-boog') >= 0) {
+      document.body.classList.add('brand-boog');
+      document.title = 'Grüner Böögg';
+      var fav = document.querySelector('link[rel="icon"]');
+      if (fav) fav.href = 'favicon-boog.png';
+    }
+  })();
+</script>
 <div class="stage">
   <div class="wrap">
     <div class="card has-banderole">
@@ -644,7 +668,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.016-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.017-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -824,7 +848,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.016-α</div>
+<div class="version-tag">CLv2.017-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
