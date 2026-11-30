@@ -818,11 +818,15 @@
     .scope-badge.event  { background: rgba(197,238,141,0.18); color: #c5ee8d; border: 1px solid rgba(197,238,141,0.35); }
     .scope-badge.global { background: rgba(120,180,230,0.18); color: #78b4e6; border: 1px solid rgba(120,180,230,0.35); }
     .field-readonly {
-      background: rgba(1,42,22,0.55) !important;
-      opacity: 0.85;
-      cursor: not-allowed;
-      color: var(--mint-dim) !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0.4rem 0 !important;
+      cursor: default;
+      color: var(--mint) !important;
+      font-size: 0.95rem;
+      pointer-events: none;
     }
+    .field-readonly:focus { outline: none !important; box-shadow: none !important; }
     .field-stammdaten-hint {
       font-size: 0.55rem; font-weight: 400; opacity: 0.55;
       padding: 0.08rem 0.4rem; border-radius: 8px;
@@ -1353,7 +1357,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.006-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.007-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1369,7 +1373,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.006-α</span>
+      <span class="topbar-version">CLv2.007-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1929,7 +1933,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.006-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.007-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
