@@ -197,6 +197,19 @@
       letter-spacing: 0.06em;
     }
     .topbar-actions { display: flex; gap: 0.5rem; }
+    .event-switcher {
+      background: rgba(1,42,22,0.55);
+      color: #c7eada;
+      border: 1px solid rgba(174,222,189,0.4);
+      border-radius: 6px;
+      padding: 0.3rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      margin-left: 0.4rem;
+    }
+    .event-switcher:focus { outline: 2px solid rgba(197,238,141,0.55); outline-offset: 2px; }
     .icon-btn {
       background: transparent; border: 1px solid var(--border);
       color: var(--mint); border-radius: 4px;
@@ -777,6 +790,29 @@
     tr.row-png td:last-child { text-decoration: none; opacity: 1; }  /* Edit-Button lesbar lassen */
     tr.row-png .badge { text-decoration: none; }
 
+    /* Noshow: angemeldet aber nicht erschienen — nicht durchgestrichen, nur gedämpft/getönt */
+    tr.row-noshow td { background: rgba(200,160,30,0.06); color: rgba(220,210,180,0.75); }
+    tr.row-noshow .badge { opacity: 0.75; }
+    .noshow-cell { text-align: center; }
+    .noshow-check { accent-color: #d9a84f; cursor: pointer; transform: scale(1.1); }
+    /* Admin-Notiz inline-editierbar */
+    .notiz-cell { min-width: 140px; max-width: 260px; }
+    .notiz-input {
+      width: 100%;
+      min-height: 1.6rem;
+      background: rgba(1,42,22,0.35);
+      color: #c7eada;
+      border: 1px solid rgba(174,222,189,0.18);
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      line-height: 1.3;
+      resize: none;
+      overflow: hidden;
+    }
+    .notiz-input:focus { outline: 1px solid rgba(197,238,141,0.55); outline-offset: 1px; border-color: rgba(174,222,189,0.5); }
+
     /* ── Popover ── */
     .status-popover {
       position: absolute;
@@ -1277,7 +1313,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv0.093 · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.000-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1289,15 +1325,18 @@
     <div class="topbar-left">
       <img src="logo.png" alt="WGB" class="topbar-logo" />
       <span class="topbar-title">Gästeliste</span>
+      <select id="event-switcher" class="event-switcher" onchange="switchEvent(this.value)" title="Event wechseln">
+        <option value="">— Kein Event —</option>
+      </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv0.093</span>
+      <span class="topbar-version">CLv2.000-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
       <button class="icon-btn" id="btn-view-list" onclick="setView('list')">📋 Gästeliste</button>
       <button class="icon-btn" id="btn-view-roadmap" onclick="setView('roadmap')">🗺 Roadmap</button>
       <button class="icon-btn" id="btn-view-recipes" onclick="setView('recipes')">🍲 Rezepte</button>
-      <a href="https://docs.google.com/spreadsheets/d/1u31CdcQt4BFJkpZDC5_ShIzkHcHh23bJBt2L8mTDOgc/edit" target="_blank" class="icon-btn">📄 Sheet</a>
+      <a href="https://docs.google.com/spreadsheets/d/1NP5llgg-jNO3E8qim9TCmtQKgnYi4fCL0FUJVWjSXaQ/edit" target="_blank" class="icon-btn" title="Test-Sheet (Phase 2)">📄 Sheet</a>
       <button class="icon-btn" onclick="window.print()">🖨 Drucken</button>
       <button class="icon-btn" onclick="loadData()">↻ Aktualisieren</button>
       <button class="icon-btn" onclick="openSettingsModal()">⚙ Einstellungen</button>
@@ -1775,28 +1814,81 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv0.093 · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.000-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwwxiEIW7zYPQJx3WNZhEm8xmmhi239uCJ8COleqDfat7j8t7eHM520kbFbg4b6kII/exec';
+  // Phase-2-Testbetrieb gegen Test-Sheet. Go-Live: URL auf Prod-Deployment umstellen.
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxT-u2rtKCTHAr40yTVALxiXjcA0aGuna4mIo1zKrhQcHXVfHTpQn4QeVsbL2s1WLgDRw/exec';
   const API_TOKEN       = 'oEmhvp6yDaS7XVAp3q2MyhsELMClhtq-';
 
-  let allRows    = [];
-  let editRowIdx = null;
-  let sortCol    = null;
-  let sortDir    = 'asc';
-  let scope      = '2026';  // '2026' (default) oder 'all'
-  let einladende = ['Beatrice', 'Peter', 'Lars', 'Lea']; // wird nach loadSettings() aus Sheet befüllt
+  let allRows        = [];      // Event-Rows mit angereicherten Kontaktdaten (gemapte Shape, Rest funktioniert weiter)
+  let allEvents      = [];      // Registry aller Events
+  let currentEventKey = null;   // aktiver Event für Gästeliste
+  let editRowIdx     = null;
+  let sortCol        = null;
+  let sortDir        = 'asc';
+  let scope          = '2026';  // '2026' (default) oder 'all'
+  let einladende     = ['Beatrice', 'Peter', 'Lars', 'Lea']; // wird nach loadSettings() aus Sheet befüllt
+
+  // ─── Zentraler API-Layer (Phase 2: neues Backend CLv1.003+) ───
+  // Apps-Script-POST redirectet auf googleusercontent.com — mit mode:no-cors
+  // sehen wir die Antwort sowieso nicht; das Backend persistiert aber trotzdem.
+  // Für GETs lesen wir die JSON-Antwort direkt.
+  async function apiGet(action, params) {
+    const qs = new URLSearchParams(Object.assign({ token: API_TOKEN, action: action }, params || {})).toString();
+    const res = await fetch(APPS_SCRIPT_URL + '?' + qs);
+    return await res.json();
+  }
+  async function apiPost(action, body) {
+    return fetch(APPS_SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ token: API_TOKEN, action: action }, body || {})),
+    });
+  }
+
+  // Mapping: neues Event-Row-Schema → alte Row-Shape, die der Rest der UI erwartet
+  function mapEventRowToLegacy(row) {
+    const status = row.status || '';
+    let typ;
+    if      (status === 'Abgemeldet')          typ = 'Absage';
+    else if (status === 'PNG')                 typ = 'PNG';
+    else if (status === 'Einzuladen')          typ = 'Einzuladen';
+    else if (status === 'Einladung gesendet')  typ = 'Einladung gesendet';
+    else if (status === 'Angemeldet')          typ = (row.b_vorname || '').trim() ? 'Mit Begleitung' : 'Solo';
+    else                                       typ = 'Offen';
+    return {
+      _rowIndex:   row._rowIndex,          // Event-Tab-Zeile (nur fürs Debugging)
+      contact_id:  row.contact_id,         // der eigentliche Identifier ab jetzt
+      timestamp:   row.updated || '',
+      vorname:     row.vorname || '',
+      nachname:    row.nachname || '',
+      email:       row.email || '',
+      tel:         row.mobile || '',       // intern heisst's weiterhin 'tel'
+      b_vorname:   row.b_vorname || '',
+      b_nachname:  row.b_nachname || '',
+      bier:        row.kinder || '',       // intern weiterhin 'bier'
+      einladend:   row.einladend || '',
+      kommentar:   row.kommentar || '',
+      admin_notiz: row.admin_notiz || '',
+      noshow:      row.noshow === true,
+      status_2025: '',                     // kommt nach Migration
+      status_2026: status,                 // Compat: Rest der UI liest noch 'status_2026'
+      typ:         typ,
+      source:      'event',
+    };
+  }
 
   document.getElementById('admin-pw').addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
 
-  function adminLogin() {
+  async function adminLogin() {
     const v = document.getElementById('admin-pw').value;
     if (v === ADMIN_PASSWORD) {
       document.getElementById('login-stage').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
       setView('dashboard');
+      await initEvents();     // vor loadSettings/loadData: Event-Switcher füllen und currentEventKey setzen
       loadSettings();
       loadData();
       // Wish-Counter aktivieren
@@ -1808,6 +1900,41 @@
       document.getElementById('login-err').style.display = 'block';
       document.getElementById('admin-pw').focus();
     }
+  }
+
+  // ─── Event-Switcher ────────────────────────────────────────────────
+  async function initEvents() {
+    try {
+      const json = await apiGet('listEvents');
+      allEvents = (json && json.events) || [];
+    } catch(e) {
+      console.error('listEvents fehlgeschlagen', e);
+      allEvents = [];
+    }
+    const sel = document.getElementById('event-switcher');
+    if (sel) {
+      if (allEvents.length === 0) {
+        sel.innerHTML = '<option value="">— Noch kein Event —</option>';
+      } else {
+        sel.innerHTML = allEvents.map(e =>
+          `<option value="${esc(e.key)}">${esc(e.name)}${e.aktiv ? '' : ' · inaktiv'}</option>`
+        ).join('');
+      }
+    }
+    // Default: gespeicherter Event oder aktives oder erstes
+    const saved = localStorage.getItem('gb-admin-current-event');
+    const active = allEvents.find(e => e.aktiv);
+    currentEventKey = (saved && allEvents.find(e => e.key === saved)) ? saved
+                    : (active ? active.key
+                    : (allEvents[0] ? allEvents[0].key : null));
+    if (sel && currentEventKey) sel.value = currentEventKey;
+  }
+
+  function switchEvent(key) {
+    currentEventKey = key || null;
+    if (currentEventKey) localStorage.setItem('gb-admin-current-event', currentEventKey);
+    clearSelection();
+    loadData();
   }
 
 
@@ -1883,21 +2010,17 @@
     renderStats(); applyFilter();
 
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'update',
-          rowIndex: r._rowIndex,
-          data: {
-            vorname: r.vorname, nachname: r.nachname,
-            email: r.email, tel: r.tel,
-            b_vorname: r.b_vorname, b_nachname: r.b_nachname,
-            bier: r.bier, einladend: r.einladend, kommentar: r.kommentar,
-            year_2026: statusValue,
-          },
-        }),
+      await apiPost('saveEventStatus', {
+        eventKey:  currentEventKey,
+        contactId: r.contact_id,
+        data: {
+          status:     statusValue,
+          b_vorname:  r.b_vorname,
+          b_nachname: r.b_nachname,
+          kinder:     r.bier,
+          einladend:  r.einladend,
+          kommentar:  r.kommentar,
+        },
       });
     } catch(e) { alert('Fehler beim Status-Update: ' + e.message); }
   }
@@ -1939,18 +2062,20 @@
 
     let statusValue = status === 'Angemeldet-mit' ? 'Angemeldet' : status;
 
+    // Payload für publicSubmit (das Backend macht Upsert per Name/ID)
     const payload = {
-      token: API_TOKEN,
-      typ, source: 'manuell',
-      vorname: vn, nachname: nn,
-      email: val('an-email'), tel: normTel,
-      b_vorname:  val('an-b-vorname'),
-      b_nachname: val('an-b-nachname'),
-      bier:       val('an-kinder') || '',
-      einladend:  document.getElementById('an-einladend').value,
-      kommentar:  val('an-kommentar'),
-      year_2026:  statusValue,
-      timestamp: new Date().toLocaleString('de-CH'),
+      eventKey: currentEventKey,
+      data: {
+        vorname: vn, nachname: nn,
+        email: val('an-email'), mobile: normTel,
+        typ: typ === 'Mit Begleitung' ? 'MitBegleitung' : typ,
+        status: statusValue,  // Direkt-Status für Fälle wie PNG/Einzuladen
+        b_vorname:  val('an-b-vorname'),
+        b_nachname: val('an-b-nachname'),
+        kinder:     val('an-kinder') || '',
+        einladend:  document.getElementById('an-einladend').value,
+        kommentar:  val('an-kommentar'),
+      },
     };
 
     // Frisch vom Sheet holen bevor wir Duplikat prüfen
@@ -1964,11 +2089,7 @@
     const btn = document.querySelector('#anmeldung-modal .btn-save');
     btn.textContent = '…'; btn.disabled = true;
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      await apiPost('publicSubmit', payload);
       closeAnmeldungModal();
       setTimeout(loadData, 600);
     } catch(e) { alert('Fehler: ' + e.message); }
@@ -1979,23 +2100,17 @@
 
 
 
-  // ─── Delete ──────────────────────────────
+  // ─── Delete: entfernt nur die Event-Zeile, Kontakt bleibt in Kontakte-Tab ──
   async function confirmDelete() {
     if (editRowIdx === null) return;
     const r = allRows[editRowIdx];
     if (!r) return;
     const name = (r.vorname || '') + ' ' + (r.nachname || '');
-    if (!confirm('Datensatz von ' + name.trim() + ' wirklich löschen?\n\nDies kann nicht rückgängig gemacht werden.')) return;
+    const ev = allEvents.find(e => e.key === currentEventKey);
+    const evName = ev ? ev.name : currentEventKey;
+    if (!confirm(name.trim() + ' aus «' + evName + '» entfernen?\n\nDer Kontakt bleibt erhalten und steht für andere Events weiter zur Verfügung.')) return;
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'delete',
-          rowIndex: r._rowIndex,
-        }),
-      });
+      await apiPost('deleteEventRow', { eventKey: currentEventKey, contactId: r.contact_id });
       closeModal();
       setTimeout(loadData, 600);
     } catch(e) { alert('Fehler: ' + e.message); }
@@ -2037,14 +2152,7 @@
     return /^[0-9]{10,15}$/.test(norm);
   }
 
-  // Silent reload (nur allRows, kein UI-Rerender)
-  async function refetchAllRowsOnly() {
-    try {
-      const res  = await fetch(APPS_SCRIPT_URL + '?action=getAll&token=' + encodeURIComponent(API_TOKEN));
-      const json = await res.json();
-      if (json && json.rows) allRows = json.rows;
-    } catch(e) { /* silent */ }
-  }
+  // (refetchAllRowsOnly: siehe loadData-Nähe — nutzt jetzt getEventRows)
 
   // ─── Duplikat-Modal ──────────────────
   let dupPendingPayload = null;
@@ -2084,29 +2192,29 @@
   async function dupOverwrite() {
     const p = dupPendingPayload, r = dupExistingRow;
     if (!p || !r) return;
-    const merged = {
-      vorname:    p.vorname   || r.vorname   || '',
-      nachname:   p.nachname  || r.nachname  || '',
-      email:      p.email     || r.email     || '',
-      tel:        p.tel       || r.tel       || '',
-      b_vorname:  p.b_vorname || r.b_vorname || '',
-      b_nachname: p.b_nachname|| r.b_nachname|| '',
-      bier:       p.bier      || r.bier      || '',
-      einladend:  p.einladend || r.einladend || '',
-      kommentar:  p.kommentar || r.kommentar || '',
-      year_2026:  (p.year_2026 !== undefined && p.year_2026 !== '') ? p.year_2026 : r.status_2026,
+    const d = p.data || {};
+    // Payload merged mit bestehender Row: neue Werte haben Vorrang, sonst Alt
+    const payload = {
+      eventKey: currentEventKey,
+      data: {
+        contactId: r.contact_id,
+        vorname:    d.vorname   || r.vorname,
+        nachname:   d.nachname  || r.nachname,
+        email:      d.email     || r.email,
+        mobile:     d.mobile    || r.tel,
+        typ:        d.typ,
+        status:     d.status,
+        b_vorname:  (d.b_vorname  !== undefined && d.b_vorname  !== '') ? d.b_vorname  : r.b_vorname,
+        b_nachname: (d.b_nachname !== undefined && d.b_nachname !== '') ? d.b_nachname : r.b_nachname,
+        kinder:     (d.kinder     !== undefined && d.kinder     !== '') ? d.kinder     : r.bier,
+        einladend:  (d.einladend  !== undefined && d.einladend  !== '') ? d.einladend  : r.einladend,
+        kommentar:  (d.kommentar  !== undefined && d.kommentar  !== '') ? d.kommentar  : r.kommentar,
+      },
     };
     const btn = document.querySelector('#dup-modal .btn-save');
     btn.textContent = '…'; btn.disabled = true;
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN, action: 'update',
-          rowIndex: r._rowIndex, data: merged,
-        }),
-      });
+      await apiPost('publicSubmit', payload);
       closeDupModal();
       closeAnmeldungModal();
       setTimeout(loadData, 600);
@@ -2115,44 +2223,67 @@
   }
 
   async function dupSaveAsNew() {
-    const p = dupPendingPayload;
-    if (!p) return;
-    const btn = document.querySelector('#dup-modal .btn-secondary:nth-of-type(2)');
-    if (btn) { btn.textContent = '…'; btn.disabled = true; }
-    try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(p),
-      });
-      closeDupModal();
-      closeAnmeldungModal();
-      setTimeout(loadData, 600);
-    } catch(e) { alert('Fehler: ' + e.message); }
-    finally { if (btn) { btn.textContent = 'Trotzdem als neuer Datensatz'; btn.disabled = false; } }
+    // HINWEIS 2.1: publicSubmit macht Name-Match. Beim «Trotzdem neu» würde aktuell
+    // der bestehende Kontakt upserted. Sauber trennen (zweiter Kontakt mit gleichem
+    // Namen) kommt in Phase 2.2 mit der Kontakt-Seite (manuelles saveContactStammdaten).
+    alert('In Phase 2.1 nicht verfügbar — bestehende Kontakte mit gleichem Namen können nur über die Kontakt-Seite (Phase 2.2) sauber getrennt werden. Bitte «Bestehenden überschreiben» wählen oder den Namen leicht variieren.');
   }
 
-  // ─── Multi-Select ───
+  // ─── Multi-Select (basiert auf contact_id) ───
   const selectedIds = new Set();
 
-  function toggleRowSelect(rowId, cb) {
-    if (cb.checked) selectedIds.add(rowId);
-    else            selectedIds.delete(rowId);
+  function toggleRowSelect(contactId, cb) {
+    if (cb.checked) selectedIds.add(contactId);
+    else            selectedIds.delete(contactId);
     updateMultisendButton();
-    // Zeile visuell updaten (ohne full re-render)
     const tr = cb.closest('tr');
     if (tr) tr.classList.toggle('row-selected', cb.checked);
   }
 
   function toggleSelectAll(cb) {
     document.querySelectorAll('tbody .row-check').forEach(row => {
-      const id = parseInt(row.getAttribute('data-rowid'), 10);
+      const id = row.getAttribute('data-rowid');
       row.checked = cb.checked;
       if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
       const tr = row.closest('tr');
       if (tr) tr.classList.toggle('row-selected', cb.checked);
     });
     updateMultisendButton();
+  }
+
+  // ─── Noshow inline ────────────────────────────────────────────
+  async function toggleNoshow(contactId, cb) {
+    const val = cb.checked;
+    // Optimistic UI
+    const r = allRows.find(x => x.contact_id === contactId);
+    if (r) {
+      r.noshow = val;
+      const tr = cb.closest('tr');
+      if (tr) tr.classList.toggle('row-noshow', val);
+    }
+    try {
+      await apiPost('setNoshow', { eventKey: currentEventKey, contactId: contactId, noshow: val });
+    } catch(e) {
+      alert('Fehler beim Speichern: ' + e.message);
+      cb.checked = !val;
+      if (r) r.noshow = !val;
+    }
+  }
+
+  // ─── Admin-Notiz inline-editierbar ────────────────────────────
+  function autoGrowNotiz(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight) + 'px';
+  }
+  async function saveInlineNotiz(contactId, text, globalIdx) {
+    const r = (globalIdx !== undefined) ? allRows[globalIdx] : allRows.find(x => x.contact_id === contactId);
+    if (!r) return;
+    const newText = (text || '').trim();
+    if (newText === (r.admin_notiz || '').trim()) return;  // kein Diff, nichts tun
+    r.admin_notiz = newText;
+    try {
+      await apiPost('saveContactStammdaten', { data: { id: contactId, admin_notiz: newText } });
+    } catch(e) { alert('Admin-Notiz konnte nicht gespeichert werden: ' + e.message); }
   }
 
   function updateMultisendButton() {
@@ -2218,21 +2349,10 @@
       renderStats(); applyFilter();
     }
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'update',
-          rowIndex: r._rowIndex,
-          data: {
-            vorname: r.vorname, nachname: r.nachname,
-            email: r.email, tel: r.tel,
-            b_vorname: r.b_vorname, b_nachname: r.b_nachname,
-            bier: r.bier, einladend: r.einladend, kommentar: r.kommentar,
-            year_2026: newStatus,
-          },
-        }),
+      await apiPost('saveEventStatus', {
+        eventKey:  currentEventKey,
+        contactId: r.contact_id,
+        data:      { status: newStatus },
       });
     } catch(e) { /* silent */ }
   }
@@ -2296,7 +2416,7 @@
 
   function startBatchSend() {
     if (selectedIds.size === 0) return;
-    batchQueue = allRows.filter(r => selectedIds.has(r._rowIndex));
+    batchQueue = allRows.filter(r => selectedIds.has(r.contact_id));
     batchIdx = 0;
     showBatchStep();
     document.getElementById('wa-batch-modal').classList.add('open');
@@ -2505,25 +2625,7 @@
   function closeImportOnOverlay(e) { if (e.target === document.getElementById('import-modal')) closeImportModal(); }
 
   async function doImport() {
-    if (!pendingImportRows) return;
-    const btn = document.querySelector('#import-modal .btn-save');
-    btn.textContent = 'Importiere …'; btn.disabled = true;
-    try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'replaceAll',
-          rows: pendingImportRows,
-        }),
-      });
-      closeImportModal();
-      closeSettingsModal();
-      alert('Import gestartet. Liste wird neu geladen.');
-      setTimeout(loadData, 1500);
-    } catch(e) { alert('Fehler: ' + e.message); }
-    finally { btn.textContent = 'Import durchführen'; btn.disabled = false; }
+    alert('CSV-Import ist in Phase 2.1 vorübergehend deaktiviert. Das neue Schema (Kontakte-Tab + Event-Tabs) bekommt in Phase 2.2 einen angepassten Import mit zwei CSV-Files (Kontakte + Event-Rows).');
   }
 
   // ─── Column Resize ───
@@ -2685,21 +2787,10 @@ Peter & Lars`;
     allRows[idx] = updated;
     renderStats(); applyFilter();
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: API_TOKEN,
-          action: 'update',
-          rowIndex: r._rowIndex,
-          data: {
-            vorname: r.vorname, nachname: r.nachname,
-            email: r.email, tel: r.tel,
-            b_vorname: r.b_vorname, b_nachname: r.b_nachname,
-            bier: r.bier, einladend: r.einladend, kommentar: r.kommentar,
-            year_2026: newStatus,
-          },
-        }),
+      await apiPost('saveEventStatus', {
+        eventKey:  currentEventKey,
+        contactId: r.contact_id,
+        data:      { status: newStatus },
       });
     } catch(e) { /* silent — WhatsApp öffnet trotzdem */ }
   }
@@ -2965,10 +3056,17 @@ Peter & Lars`;
   async function loadData() {
     document.getElementById('table-container').innerHTML =
       '<div class="spinner-wrap"><span class="spinner"></span>Lade Daten …</div>';
+    if (!currentEventKey) {
+      allRows = [];
+      document.getElementById('table-container').innerHTML =
+        '<div class="empty-state">Kein Event ausgewählt.<br><small>Event oben im Dropdown wählen oder in den Einstellungen anlegen.</small></div>';
+      renderStats(); renderDashboard();
+      return;
+    }
     try {
-      const res  = await fetch(APPS_SCRIPT_URL + '?action=getAll&token=' + encodeURIComponent(API_TOKEN));
-      const json = await res.json();
-      allRows = (json && json.rows) || [];
+      const json = await apiGet('getEventRows', { eventKey: currentEventKey });
+      const rows = (json && json.rows) || [];
+      allRows = rows.map(mapEventRowToLegacy);
       renderStats();
       renderDashboard();
       applyFilter();
@@ -2976,6 +3074,16 @@ Peter & Lars`;
       document.getElementById('table-container').innerHTML =
         '<div class="empty-state">⚠️ Fehler beim Laden.<br><small>' + e.message + '</small></div>';
     }
+  }
+
+  // Silent reload (nur allRows refreshen, kein UI-Rerender) — ersetzt refetchAllRowsOnly
+  async function refetchAllRowsOnly() {
+    if (!currentEventKey) return;
+    try {
+      const json = await apiGet('getEventRows', { eventKey: currentEventKey });
+      const rows = (json && json.rows) || [];
+      allRows = rows.map(mapEventRowToLegacy);
+    } catch(e) { /* silent */ }
   }
 
   // ─── View-Toggle Dashboard / Liste / Roadmap / Rezepte ───────────────
@@ -3728,8 +3836,8 @@ Peter & Lars`;
   const COLS = [
     { key: 'vorname',    label: 'Vorname' },
     { key: 'nachname',   label: 'Nachname' },
-    { key: 'typ',        label: '2026' },
-    { key: 'status_2025',label: '2025' },
+    { key: 'typ',        label: 'Status' },
+    { key: 'noshow',     label: 'Noshow' },
     { key: 'einladend',  label: 'Einladend' },
     { key: 'email',      label: 'E-Mail' },
     { key: 'tel',        label: 'Mobile' },
@@ -3737,6 +3845,7 @@ Peter & Lars`;
     { key: 'b_nachname', label: 'Begl. Nachname' },
     { key: 'bier',       label: 'Kinder' },
     { key: 'kommentar',  label: 'Kommentar' },
+    { key: 'admin_notiz',label: 'Admin-Notiz' },
     { key: 'timestamp',  label: 'Erfasst' },
   ];
 
@@ -3763,23 +3872,19 @@ Peter & Lars`;
     const tbody = rows.map((r) => {
       const globalIdx = allRows.indexOf(r);
       const typBadge = badgeForTyp(r.typ);
-      const badge2025 = r.status_2025 === 'Angemeldet'
-        ? `<span class="badge badge-solo">An</span>`
-        : r.status_2025 === 'Abgemeldet'
-        ? `<span class="badge badge-absage">Ab</span>`
-        : r.status_2025 === 'Keine Rückmeldung'
-        ? `<span class="badge badge-offen">–</span>`
-        : '';
-      const rowClass = r.typ === 'PNG' ? 'row-png' : '';
-      const isSelected = selectedIds.has(r._rowIndex);
+      const noshowCell = (r.typ === 'Solo' || r.typ === 'Mit Begleitung')
+        ? `<input type="checkbox" class="noshow-check" ${r.noshow ? 'checked' : ''} onclick="toggleNoshow('${esc(r.contact_id)}', this)" title="War angemeldet, aber nicht erschienen" />`
+        : '<span style="color:var(--mint-dim);font-size:0.7rem;opacity:0.5;">–</span>';
+      const rowClass = r.typ === 'PNG' ? 'row-png' : (r.noshow ? 'row-noshow' : '');
+      const isSelected = selectedIds.has(r.contact_id);
       const rowClasses = [rowClass, isSelected ? 'row-selected' : ''].filter(Boolean).join(' ');
       return `<tr class="${rowClasses}">
-        <td class="select-cell"><input type="checkbox" class="row-check" data-rowid="${r._rowIndex}" ${isSelected ? 'checked' : ''} onclick="toggleRowSelect(${r._rowIndex}, this)" /></td>
+        <td class="select-cell"><input type="checkbox" class="row-check" data-rowid="${esc(r.contact_id)}" ${isSelected ? 'checked' : ''} onclick="toggleRowSelect('${esc(r.contact_id)}', this)" /></td>
         <td>${waButton(r, globalIdx)}</td>
         <td>${esc(r.vorname)}</td>
         <td>${esc(r.nachname)}</td>
         <td><span class="status-cell" data-idx="${globalIdx}" onclick="openStatusPopover(event, ${globalIdx})">${typBadge}</span></td>
-        <td>${badge2025}</td>
+        <td class="noshow-cell">${noshowCell}</td>
         <td>${esc(r.einladend)}</td>
         <td>${esc(r.email)}</td>
         <td>${esc(r.tel)}</td>
@@ -3787,6 +3892,7 @@ Peter & Lars`;
         <td>${esc(r.b_nachname)}</td>
         <td>${esc(r.bier)}</td>
         <td>${esc(r.kommentar)}</td>
+        <td class="notiz-cell"><textarea class="notiz-input" rows="1" placeholder="…" oninput="autoGrowNotiz(this)" onblur="saveInlineNotiz('${esc(r.contact_id)}', this.value, ${globalIdx})">${esc(r.admin_notiz || '')}</textarea></td>
         <td>${esc(formatTimestamp(r.timestamp))}</td>
         <td><button class="edit-btn" title="Bearbeiten" onclick="openEdit(${globalIdx})">✏️</button></td>
       </tr>`;
@@ -3795,6 +3901,8 @@ Peter & Lars`;
     document.getElementById('table-container').innerHTML =
       `<table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`;
     initColumnResize();
+    // Admin-Notiz-Textareas auf Content-Höhe setzen
+    document.querySelectorAll('.notiz-input').forEach(ta => autoGrowNotiz(ta));
   }
 
   function esc(s) { return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -3879,12 +3987,31 @@ Peter & Lars`;
     const btn = document.querySelector('#modal-overlay .btn-save');
     btn.textContent = '…'; btn.disabled = true;
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: API_TOKEN, action: 'update', rowIndex: r._rowIndex, data: updated }),
+      // 1) Stammdaten in Kontakte-Tab
+      await apiPost('saveContactStammdaten', {
+        data: {
+          id:          r.contact_id,
+          vorname:     updated.vorname,
+          nachname:    updated.nachname,
+          mobile:      updated.tel,
+          email:       updated.email,
+          admin_notiz: updated.admin_notiz,
+        },
       });
-      allRows[editRowIdx] = updated;
+      // 2) Event-Daten in Anmeldungen_<eventKey>
+      await apiPost('saveEventStatus', {
+        eventKey:  currentEventKey,
+        contactId: r.contact_id,
+        data: {
+          status:     updated.status_2026,
+          b_vorname:  updated.b_vorname,
+          b_nachname: updated.b_nachname,
+          kinder:     updated.bier,
+          einladend:  updated.einladend,
+          kommentar:  updated.kommentar,
+        },
+      });
+      allRows[editRowIdx] = Object.assign({}, r, updated);
       renderStats(); applyFilter(); closeModal();
     } catch(e) { alert('Fehler: ' + e.message); }
     finally { btn.textContent = 'Speichern'; btn.disabled = false; }
@@ -3923,23 +4050,19 @@ Peter & Lars`;
     const btn = document.querySelector('#anmeldung-modal .btn-save');
     btn.textContent = '…'; btn.disabled = true;
 
-    const payload = {
-      token: API_TOKEN,
-      typ, source: 'manuell',
-      vorname: vn, nachname: nn,
-      email: val('an-email'), tel: val('an-tel'),
-      b_vorname:  mit ? val('an-b-vorname')  : '',
-      b_nachname: mit ? val('an-b-nachname') : '',
-      bier:       mit ? (val('an-kinder') || '0') : '0',
-      einladend:  document.getElementById('an-einladend').value,
-      kommentar:  val('an-kommentar'),
-      timestamp: new Date().toLocaleString('de-CH'),
-    };
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      await apiPost('publicSubmit', {
+        eventKey: currentEventKey,
+        data: {
+          vorname: vn, nachname: nn,
+          mobile: val('an-tel'), email: val('an-email'),
+          typ: typ === 'Mit Begleitung' ? 'MitBegleitung' : typ,
+          b_vorname:  mit ? val('an-b-vorname')  : '',
+          b_nachname: mit ? val('an-b-nachname') : '',
+          kinder:     mit ? (val('an-kinder') || '0') : '0',
+          einladend:  document.getElementById('an-einladend').value,
+          kommentar:  val('an-kommentar'),
+        },
       });
       closeAnmeldungModal();
       setTimeout(loadData, 600);
@@ -3961,19 +4084,14 @@ Peter & Lars`;
     if (!vn || !nn) { alert('Bitte Vor- und Nachname eingeben.'); return; }
     const btn = document.querySelector('#abmeldung-modal .btn-save');
     btn.textContent = '…'; btn.disabled = true;
-    const payload = {
-      token: API_TOKEN,
-      typ: 'Absage', source: 'manuell',
-      vorname: vn, nachname: nn,
-      email: '', tel: '', b_vorname: '', b_nachname: '',
-      bier: '0', kommentar: val('ab-grund'),
-      timestamp: new Date().toLocaleString('de-CH'),
-    };
     try {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      await apiPost('publicSubmit', {
+        eventKey: currentEventKey,
+        data: {
+          vorname: vn, nachname: nn,
+          typ: 'Absage',
+          kommentar: val('ab-grund'),
+        },
       });
       closeAbmeldungModal();
       setTimeout(loadData, 600);
