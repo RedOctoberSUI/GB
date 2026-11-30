@@ -1,6 +1,6 @@
 /*
  * Wirtschaft zum Grünen Baum / Grüner Böög — Apps Script Backend
- * CLv1.000 — Phase 1: Neue Datenstruktur (Kontakte + Event-Tabs)
+ * CLv1.001 — Phase 1: Neue Datenstruktur (Kontakte + Event-Tabs)
  *
  * ACHTUNG: Komplett neue API. Alte Frontend-Calls (getAll, upsert, update)
  * funktionieren NICHT mehr. Frontend-Umstellung in Phase 2.
@@ -93,7 +93,7 @@ function doGet(e) {
 
   const action = params.action || '';
   try {
-    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.000' });
+    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.001' });
     if (action === 'listEvents')        return jsonResponse({ ok: true, events: listEvents_() });
     if (action === 'getContactById')    return jsonResponse({ ok: true, contact: getContactById_(params.id) });
     if (action === 'getContactByName')  return jsonResponse({ ok: true, contact: getContactByName_(params.vorname, params.nachname) });
