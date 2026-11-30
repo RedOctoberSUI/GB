@@ -436,6 +436,12 @@
     body.brand-boog .welcome-title { display: none; }
     /* Logo etwas grösser bei Böögg */
     body.brand-boog .logo-wrap img { max-width: 320px; }
+    /* Welcome-Text pro Brand togglen */
+    .welcome-text-boog { display: none; }
+    body.brand-boog .welcome-text-baum { display: none; }
+    body.brand-boog .welcome-text-boog { display: block; }
+    /* Specials bei Böögg ausblenden (Winterpause-Text nicht passend) */
+    body.brand-boog .welcome-specials { display: none; }
 
     /* Divider-Ornament ✦ — Grün als dezenter Akzent */
     body.brand-boog .ornament-inner { color: var(--boog-green); }
@@ -600,8 +606,21 @@
         <div class="welcome-block">
           <p class="welcome-lead">Willkommen zur</p>
           <p class="welcome-title">Wirtschaft zum Grünen Baum</p>
-          <p class="welcome-body">Ihr freundliches Lokal um die Ecke. Hier trifft kaltes, perfekt gezapftes Pils auf Freunde, Partner und andere zugewandte Persönlichkeiten aus Militär, Politik und dunklem Untergrund.</p>
-          <p class="welcome-body">Auf unserer Speisekarte finden Sie frische Brezen, warme Suppen und die weltberühmten Meatballs aus der renommierten Sterneküche des Hotels Wängirain. Diese exquisite Köstlichkeit wird in mühsamster Handarbeit von Küschescheffin Beatrice und Ihrem Team für Sie hergestellt.</p>
+
+          <!-- Baum-Text -->
+          <div class="welcome-text-baum">
+            <p class="welcome-body">Ihr freundliches Lokal um die Ecke. Hier trifft kaltes, perfekt gezapftes Pils auf Freunde, Partner und andere zugewandte Persönlichkeiten aus Militär, Politik und dunklem Untergrund.</p>
+            <p class="welcome-body">Auf unserer Speisekarte finden Sie frische Brezen, warme Suppen und die weltberühmten Meatballs aus der renommierten Sterneküche des Hotels Wängirain. Diese exquisite Köstlichkeit wird in mühsamster Handarbeit von Küschescheffin Beatrice und Ihrem Team für Sie hergestellt.</p>
+          </div>
+
+          <!-- Böögg-Text -->
+          <div class="welcome-text-boog">
+            <p class="welcome-body">Hoi zäme,</p>
+            <p class="welcome-body">im Festkeller der Wirtschaft zum Grünen Baum haben wir noch ein Fass oder zwei gefunden. Was für ein Zufall, dass gleich vor der Tür s'Sächsilüüte steht!</p>
+            <p class="welcome-body">Also stossen wir als Auftakt zusammen an und leeren die Fässer. Bier. Vielleicht ein paar Chips. Friends. Thats it.</p>
+            <p class="welcome-body" style="font-style:italic;opacity:0.75;margin-top:1.2rem;">Peter &amp; Lars<br>D Beizerchläus vom Schiiterhuufe</p>
+          </div>
+
           <div class="welcome-hours">
             <p class="welcome-hours-label">Unsere Öffnungszeiten</p>
             <p class="welcome-hours-time" id="welcome-hours-time">Täglich 18:00 – Zapfenstreich</p>
@@ -613,7 +632,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.011-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.012-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -793,7 +812,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.011-α</div>
+<div class="version-tag">CLv2.012-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -1051,7 +1070,14 @@
 
     // Öffnungszeiten
     const hrs = document.getElementById('welcome-hours-time');
-    if (hrs) hrs.textContent = 'Täglich ' + (s.event_start_time || '18:00') + ' – Zapfenstreich';
+    if (hrs) {
+      // Bei Böögg: Event-Datum + Startzeit – Zapfenstreich ; sonst der normale Baum-Text
+      if (brandForHost_() === 'boog' && eventDate) {
+        hrs.textContent = fmtDateLong(eventDate) + ', ' + (s.event_start_time || '18:00') + ' – Zapfenstreich';
+      } else {
+        hrs.textContent = 'Täglich ' + (s.event_start_time || '18:00') + ' – Zapfenstreich';
+      }
+    }
 
     // Banderole (Betriebsferien)
     const band = document.getElementById('banderole-dates');
