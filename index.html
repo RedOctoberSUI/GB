@@ -25,19 +25,26 @@
       --trans:      0.3s ease;
       --brand-accent: #b4dc3b;  /* Highlight-Farbe für Buttons/Badges (= lime bei Baum) */
     }
-    /* ── Brand: Böög ── Weiss/Zürich-Blau Grundfarben, Grün Hintergrund, Rot Highlight (Constaffel) */
+    /* ── Brand: Böög ── Weiss + Zürich-Blau Grundfarben, Grün & Rot als Akzente */
     body.brand-boog {
-      --pine:        #002c4a;         /* dunkleres Zürich-Blau */
-      --holly:       #1d3d38;         /* Grün bleibt — Buchsbaum-Kostüm als Hintergrund */
-      --holly-light: #244540;
-      --mint:        #ffffff;         /* Weiss */
-      --mint-dim:    rgba(255,255,255,0.68);
-      --mint-faint:  rgba(255,255,255,0.14);
-      --lime:        #0074c2;         /* Zürich-Blau als Primary-Akzent */
-      --red:         #d1332f;         /* Constaffel-Rot */
-      --border:      rgba(255,255,255,0.25);
-      --brand-accent:#d1332f;         /* Rot als Highlight für Buttons/CTA */
+      --pine:        #0b2f4d;         /* Zürich-Blau tief — äusserer Hintergrund */
+      --holly:       #ffffff;         /* reinweiss — Card-Hintergrund */
+      --holly-light: #f5f8fc;         /* leicht blau-getönt — abgesetzte Flächen */
+      --mint:        #0b2f4d;         /* Zürich-Blau tief = Primary-Textfarbe */
+      --mint-dim:    rgba(11,47,77,0.68);
+      --mint-faint:  rgba(11,47,77,0.08);
+      --lime:        #0063a6;         /* Zürich-Blau (Fahne) = Primary-Akzent */
+      --red:         #d1332f;         /* Constaffel-Rot — Akzent */
+      --border:      rgba(11,47,77,0.18);
+      --brand-accent:#0063a6;         /* Zürich-Blau als dominanter Akzent */
+      --boog-green:  #4a7a3a;         /* Buchsbaum-Grün — dezenter Akzent */
+      background: var(--pine) !important;
     }
+    body.brand-boog .card {
+      box-shadow: 0 6px 50px rgba(0,0,0,0.35);
+    }
+    /* Logo-Wrap bei Böög etwas weniger Grün-Hintergrund drum rum */
+    body.brand-boog .logo-wrap { background: transparent; }
 
     html, body {
       min-height: 100%;
@@ -403,22 +410,40 @@
     }
     .btn-submit:hover { background: rgba(180,220,59,0.22); border-color: var(--lime); }
     .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
-    /* Böög: Submit-Button als Constaffel-Rot-Highlight (nicht blau) */
+    /* Böög: Zürich-Blau als Primary-Akzent, Rot nur als kleiner Akzent */
     body.brand-boog .btn-submit {
-      background: rgba(209,51,47,0.14);
-      border-color: rgba(209,51,47,0.55);
-      color: var(--red);
+      background: rgba(0,99,166,0.08);
+      border-color: rgba(0,99,166,0.55);
+      color: var(--lime);
     }
     body.brand-boog .btn-submit:hover {
-      background: rgba(209,51,47,0.26);
-      border-color: var(--red);
+      background: rgba(0,99,166,0.18);
+      border-color: var(--lime);
     }
-    body.brand-boog .btn-anmeldung {
-      color: var(--lime);  /* bleibt Zürich-Blau */
-    }
-    body.brand-boog .btn-anmeldung:hover { background: rgba(0,116,194,0.14); border-color: var(--lime); }
-    /* Böög: Titel-Shadow mit tieferem Blau statt Grün */
-    body.brand-boog .welcome-title { text-shadow: 2px 2px 0 var(--pine); }
+    body.brand-boog .btn-anmeldung { color: var(--lime); }
+    body.brand-boog .btn-anmeldung:hover { background: rgba(0,99,166,0.08); border-color: var(--lime); }
+    body.brand-boog .btn-absage { color: var(--red); border-color: rgba(209,51,47,0.4); }
+    body.brand-boog .btn-absage:hover { background: rgba(209,51,47,0.08); border-color: var(--red); color: var(--red); }
+
+    /* Titel ohne tiefer Textschatten auf hellem Grund */
+    body.brand-boog .welcome-title { text-shadow: none; color: var(--mint); }
+    body.brand-boog .welcome-lead,
+    body.brand-boog .welcome-body { color: var(--mint-dim); }
+    body.brand-boog .welcome-hours-time,
+    body.brand-boog .welcome-specials-item { color: var(--mint); }
+
+    /* Divider-Ornament ✦ — Grün als dezenter Akzent */
+    body.brand-boog .ornament-inner { color: var(--boog-green); }
+
+    /* Ornament-Linien subtil blau */
+    body.brand-boog .ornament::before,
+    body.brand-boog .ornament::after { background: var(--border); }
+
+    /* Banderole (Betriebsferien) */
+    body.brand-boog .banderole { background: var(--red); color: #fff; }
+
+    /* Error-Zustand in Blau-Rot (nicht Lime-Grün) */
+    body.brand-boog .input-error { border-color: var(--red) !important; }
     .btn-submit-red {
       background: rgba(192,57,43,0.12);
       border-color: rgba(220,100,90,0.4);
@@ -583,7 +608,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.007-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.008-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -763,7 +788,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.007-α</div>
+<div class="version-tag">CLv2.008-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -878,16 +903,30 @@
     }
   }
 
-  // Button-Text, Banderole und Brand an active_event anpassen
+  // Brand aus Hostname ableiten — zumgruenenbaum.ch = gb, gruenerboog.ch = boog.
+  // Localhost/andere: Fallback auf active_event (für lokale Tests via Preview).
+  function brandForHost_() {
+    const h = (location.hostname || '').toLowerCase();
+    if (h.indexOf('gruenerboog') >= 0) return 'boog';
+    if (h.indexOf('zumgruenenbaum') >= 0 || h.indexOf('gruener-baum') >= 0) return 'gb';
+    // Fallback: Brand aus active_event (für lokale Preview)
+    return (activeEventKey || '').split('_')[0] || 'gb';
+  }
+
+  // Branding + Button-Text + Banderole aus Host und active_event
   function applyActiveEventState() {
     const btn = document.querySelector('#screen-pw .btn-submit');
-    // Brand aus event_key ableiten (z.B. 'gb_2026' → 'gb', 'boog_2027' → 'boog')
-    const brand = (activeEventKey || '').split('_')[0] || 'gb';
-    document.body.classList.toggle('brand-boog', brand === 'boog');
-    applyBrandAssets(brand);
+    const hostBrand = brandForHost_();
+    document.body.classList.toggle('brand-boog', hostBrand === 'boog');
+    applyBrandAssets(hostBrand);
+
+    // Event-Match prüfen: zeigt das aktive Event überhaupt zum Host-Brand?
+    // Beispiel: gruenerboog.ch + active_event=gb_2026 → nicht relevant, Winterpause
+    const activeBrand = (activeEventKey || '').split('_')[0];
+    const eventFitsHost = activeEventKey && activeBrand === hostBrand;
 
     if (!btn) return;
-    if (activeEventKey) {
+    if (eventFitsHost) {
       btn.textContent = 'Anmelden';
       const band = document.getElementById('banderole');
       if (band) band.style.display = 'none';
