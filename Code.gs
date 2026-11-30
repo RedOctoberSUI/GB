@@ -1,6 +1,6 @@
 /*
  * Wirtschaft zum Grünen Baum / Grüner Böög — Apps Script Backend
- * CLv1.001 — Phase 1: Neue Datenstruktur (Kontakte + Event-Tabs)
+ * CLv1.002 — Phase 1: Neue Datenstruktur (Kontakte + Event-Tabs)
  *
  * ACHTUNG: Komplett neue API. Alte Frontend-Calls (getAll, upsert, update)
  * funktionieren NICHT mehr. Frontend-Umstellung in Phase 2.
@@ -93,7 +93,7 @@ function doGet(e) {
 
   const action = params.action || '';
   try {
-    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.001' });
+    if (action === 'ping')              return jsonResponse({ ok: true, sheet: getSheetId_(), version: 'CLv1.002' });
     if (action === 'listEvents')        return jsonResponse({ ok: true, events: listEvents_() });
     if (action === 'getContactById')    return jsonResponse({ ok: true, contact: getContactById_(params.id) });
     if (action === 'getContactByName')  return jsonResponse({ ok: true, contact: getContactByName_(params.vorname, params.nachname) });
@@ -178,6 +178,22 @@ const TEXT_COLS_BY_TAB = {
   [TAB_WISHES]:   [1, 2],
 };
 
+/*
+ * appendRow-Ersatz, der VOR dem Schreiben die Text-Format-Spalten
+ * dieser Zeile auf '@' setzt. appendRow() setzt den Wert und erst
+ * danach wird unser Format wirksam — zu spät, '+41...' ist dann
+ * schon als '#ERROR!' gespeichert und '0791...' als Zahl.
+ */
+function writeNewRow_(sheet, tabName, values) {
+  const row = sheet.getLastRow() + 1;
+  const textCols = TEXT_COLS_BY_TAB[tabName] || TEXT_COLS_BY_PREFIX_(tabName) || [];
+  for (const col of textCols) {
+    sheet.getRange(row, col).setNumberFormat('@');
+  }
+  sheet.getRange(row, 1, 1, values.length).setValues([values]);
+  return row;
+}
+
 function TEXT_COLS_BY_PREFIX_(name) {
   // Anmeldungen_<key>: alle String-Spalten text (noshow bleibt bool)
   if (name.indexOf(ANMELDUNGEN_PREFIX) === 0) {
@@ -203,7 +219,7 @@ function ensureEventTab_(eventKey) {
     const name  = brand === 'gb' ? 'Grüner Baum ' + jahr
                 : brand === 'boog' ? 'Grüner Böög ' + jahr
                 : eventKey;
-    evSheet.appendRow([eventKey, name, brand, jahr, '', false]);
+    writeNewRow_(evSheet, TAB_EVENTS, [eventKey, name, brand, jahr, '', false]);
   }
   return ensureTab_(ss, ANMELDUNGEN_PREFIX + eventKey, E_HEADERS);
 }
@@ -269,7 +285,7 @@ function handleCreateEvent_(body) {
   // Existiert schon?
   const existing = listEvents_().find(e => e.key === key);
   if (existing) return jsonResponse({ ok: false, error: 'Event "' + key + '" existiert bereits' });
-  evSheet.appendRow([key, name, brand, jahr, datum, aktiv]);
+  writeNewRow_(evSheet, TAB_EVENTS, [key, name, brand, jahr, datum, aktiv]);
   // Event-Tab anlegen
   ensureTab_(ss, ANMELDUNGEN_PREFIX + key, E_HEADERS);
   return jsonResponse({ ok: true, key: key });
@@ -355,7 +371,7 @@ function handleSaveContact_(body) {
 
   // Neuen Kontakt anlegen
   const id = generateUniqueId_(sheet);
-  sheet.appendRow([
+  writeNewRow_(sheet, TAB_KONTAKTE, [
     id,
     d.vorname     || '',
     d.nachname    || '',
@@ -502,7 +518,7 @@ function handleSaveEventStatus_(body) {
   let row = findEventRowIndex_(evSheet, contactId);
   if (row < 0) {
     // Neue Event-Zeile für diesen Kontakt
-    evSheet.appendRow([
+    const r = writeNewRow_(evSheet, ANMELDUNGEN_PREFIX + eventKey, [
       contactId,
       d.status     || '',
       d.b_vorname  || '',
@@ -513,7 +529,7 @@ function handleSaveEventStatus_(body) {
       d.noshow === true,
       now,
     ]);
-    return jsonResponse({ ok: true, action: 'inserted', row: evSheet.getLastRow() });
+    return jsonResponse({ ok: true, action: 'inserted', row: r });
   }
 
   // Bestehende Zeile updaten — nur gelieferte Felder
@@ -575,7 +591,7 @@ function handlePublicSubmit_(body) {
   if (!contact) {
     // Neuen Kontakt anlegen
     const id = generateUniqueId_(kSheet);
-    kSheet.appendRow([
+    const r = writeNewRow_(kSheet, TAB_KONTAKTE, [
       id,
       d.vorname  || '',
       d.nachname || '',
@@ -584,7 +600,7 @@ function handlePublicSubmit_(body) {
       '',
       now,
     ]);
-    contact = { id: id, _rowIndex: kSheet.getLastRow() };
+    contact = { id: id, _rowIndex: r };
   }
 
   // 2. Status ableiten
@@ -599,7 +615,7 @@ function handlePublicSubmit_(body) {
   const evSheet = ensureEventTab_(eventKey);
   let row = findEventRowIndex_(evSheet, contact.id);
   if (row < 0) {
-    evSheet.appendRow([
+    writeNewRow_(evSheet, ANMELDUNGEN_PREFIX + eventKey, [
       contact.id,
       status,
       d.typ === 'Solo' ? '' : (d.b_vorname  || ''),
@@ -673,8 +689,10 @@ function handleSetSetting_(body) {
   if (targetRow > 0) {
     sheet.getRange(targetRow, 2).setNumberFormat('@').setValue(value);
   } else {
-    sheet.appendRow([key, '']);
-    sheet.getRange(sheet.getLastRow(), 2).setNumberFormat('@').setValue(value);
+    const r = sheet.getLastRow() + 1;
+    sheet.getRange(r, 1, 1, 2).setNumberFormat('@');
+    sheet.getRange(r, 1).setValue(key);
+    sheet.getRange(r, 2).setValue(value);
   }
   return jsonResponse({ ok: true, key: key, scope: scope || 'global' });
 }
@@ -699,7 +717,7 @@ function handleAddWish_(body) {
   if (text.length > 500) return jsonResponse({ ok: false, error: 'Zu lang (max 500 Zeichen)' });
   const ss = openSheet_();
   const sheet = ensureTab_(ss, TAB_WISHES, ['Timestamp', 'Wish']);
-  sheet.appendRow([new Date().toLocaleString('de-CH'), text]);
+  writeNewRow_(sheet, TAB_WISHES, [new Date().toLocaleString('de-CH'), text]);
   return jsonResponse({ ok: true });
 }
 
