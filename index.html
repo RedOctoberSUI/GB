@@ -473,8 +473,9 @@
     body.brand-boog .ornament::before,
     body.brand-boog .ornament::after { background: var(--border); }
 
-    /* Banderole (Betriebsferien) */
-    body.brand-boog .banderole { background: var(--red); color: #fff; }
+    /* Böögg: Banderole weg (keine Baum-Winterpause-Optik) */
+    body.brand-boog .banderole { display: none; }
+    body.brand-boog .card.has-banderole { overflow: visible; }
 
     /* Error-Zustand in Blau-Rot (nicht Lime-Grün) */
     body.brand-boog .input-error { border-color: var(--red) !important; }
@@ -620,6 +621,13 @@
       document.title = 'Grüner Böögg';
       var fav = document.querySelector('link[rel="icon"]');
       if (fav) fav.href = 'favicon-boog.png';
+      // Button-Text bei Böögg-Winterpause sofort setzen, damit kein 'Betriebsferien'-Flash
+      document.addEventListener('DOMContentLoaded', function() {
+        var btn = document.querySelector('#screen-pw .btn-submit');
+        if (btn && btn.textContent.indexOf('Betriebsferien') >= 0) {
+          btn.textContent = 'Du bist zu früh. Wie der Winter.';
+        }
+      });
     }
   })();
 </script>
@@ -668,7 +676,7 @@
         </div>
         <div style="margin-top:1.3rem;"></div>
         <button class="btn-submit" onclick="openPwOrWinterpause()">Betriebsferien</button>
-        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.017-α · @ Schmutzli and Santas Little Helpers</p>
+        <p style="margin-top:2rem;font-size:0.638rem;color:rgba(199,234,210,0.2);letter-spacing:0.1em;text-align:center;font-family:\'IM Fell English\',serif;font-style:italic;letter-spacing:0.04em;font-size:0.792rem;">CLv2.018-α · @ Schmutzli and Santas Little Helpers</p>
       </div>
 
       <!-- ══ SCREEN 2: Einladung ══ -->
@@ -848,7 +856,7 @@
   </div>
 </div>
 
-<div class="version-tag">CLv2.017-α</div>
+<div class="version-tag">CLv2.018-α</div>
 
 <script>
   const PASSWORD        = 'Bier!';
@@ -998,7 +1006,7 @@
         if (d) spec.innerHTML = 'Nächstes Fest: <strong>' + fmtDateLong(d) + '</strong>';
       }
     } else {
-      btn.textContent = 'Betriebsferien';
+      btn.textContent = (hostBrand === 'boog') ? 'Du bist zu früh. Wie der Winter.' : 'Betriebsferien';
     }
   }
 
