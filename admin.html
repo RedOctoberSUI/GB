@@ -25,20 +25,82 @@
       --border:     rgba(199,234,210,0.22);
       --trans:      0.3s ease;
     }
-    /* Böögg-Brand im Admin: Logo-Grün als Hintergrund, Zürich-Blau als Akzent,
-       Rot als Highlight. Konsistent mit dem Public-Böögg-Aussenbereich. */
+    /* Böögg-Brand im Admin: body-Hintergrund Logo-Grün, Content-Flächen
+       (Cards, Tables, Modals, Panes) weiss mit Zürich-Blau als Akzent. */
     body.brand-boog {
       --pine:        #01230f;
-      --holly:       #01381a;         /* Logo-Dunkelgrün = Admin-Hintergrund */
+      --holly:       #01381a;             /* Logo-Dunkelgrün = body-Hintergrund */
       --holly-light: #0a4a26;
-      --mint:        #ffffff;
+      --mint:        #ffffff;              /* Text auf dunklen Flächen (Topbar) */
       --mint-dim:    rgba(255,255,255,0.72);
       --mint-faint:  rgba(255,255,255,0.12);
-      --lime:        #4ea8d9;         /* heller Zürich-Blau-Ton (gut lesbar auf Grün) */
-      --red:         #e85a56;
-      --red-soft:    rgba(232,90,86,0.85);
+      --lime:        #0063a6;              /* Zürich-Blau = Akzent */
+      --red:         #d1332f;
+      --red-soft:    rgba(209,51,47,0.85);
       --border:      rgba(255,255,255,0.22);
+      --surface:     #ffffff;              /* weisse Content-Fläche */
+      --surface-text:#0b2f4d;              /* Zürich-Blau tief = Text auf weiss */
+      --surface-dim: rgba(11,47,77,0.68);
+      --surface-border: rgba(11,47,77,0.18);
     }
+    /* Content-Flächen bei Böögg auf weiss stellen, Text dunkel */
+    body.brand-boog .stat-card,
+    body.brand-boog .kpi,
+    body.brand-boog .modal,
+    body.brand-boog .status-popover,
+    body.brand-boog .recipe-card,
+    body.brand-boog .filter-bar,
+    body.brand-boog .settings-pane textarea,
+    body.brand-boog .settings-pane input[type="text"],
+    body.brand-boog .settings-pane input[type="email"],
+    body.brand-boog .settings-pane input[type="tel"],
+    body.brand-boog .settings-pane input[type="date"],
+    body.brand-boog .settings-pane input[type="time"],
+    body.brand-boog .settings-pane select,
+    body.brand-boog .modal input,
+    body.brand-boog .modal textarea,
+    body.brand-boog .modal select {
+      background: var(--surface) !important;
+      color: var(--surface-text) !important;
+      border-color: var(--surface-border) !important;
+    }
+    body.brand-boog .stat-label,
+    body.brand-boog .kpi-label,
+    body.brand-boog .dash-eyebrow,
+    body.brand-boog .filter-label,
+    body.brand-boog .eyebrow,
+    body.brand-boog .recipe-card-eyebrow { color: var(--lime) !important; }
+    body.brand-boog .stat-val,
+    body.brand-boog .kpi-value,
+    body.brand-boog .kpi-sub,
+    body.brand-boog .dash-title,
+    body.brand-boog .dash-subtitle,
+    body.brand-boog .modal-title,
+    body.brand-boog .recipe-card-title,
+    body.brand-boog .recipe-card-subtitle,
+    body.brand-boog .recipe-card-meta,
+    body.brand-boog .modal label { color: var(--surface-text) !important; }
+    body.brand-boog .stat-card::before,
+    body.brand-boog .kpi::before,
+    body.brand-boog .modal::before { border-color: var(--surface-border) !important; }
+    body.brand-boog .kpi-bar { background: rgba(0,99,166,0.12) !important; }
+    body.brand-boog .kpi-value.lime { color: var(--lime) !important; }
+    body.brand-boog table {
+      background: var(--surface) !important;
+      color: var(--surface-text) !important;
+    }
+    body.brand-boog th, body.brand-boog td {
+      color: var(--surface-text) !important;
+      border-color: var(--surface-border) !important;
+    }
+    body.brand-boog th { background: rgba(0,99,166,0.06) !important; }
+    body.brand-boog tr:hover td { background: rgba(0,99,166,0.04) !important; }
+    body.brand-boog .notiz-view { color: var(--surface-text) !important; }
+    /* Settings-Modal: Grundfläche weiss mit abgesetztem Tab-Streifen */
+    body.brand-boog .settings-tabs { background: var(--surface) !important; border-bottom: 1px solid var(--surface-border) !important; }
+    body.brand-boog .settings-tab { color: var(--surface-dim) !important; }
+    body.brand-boog .settings-tab.active { color: var(--lime) !important; border-color: var(--lime) !important; }
+    body.brand-boog .settings-hint { color: var(--surface-dim) !important; }
 
     html, body {
       min-height: 100%;
@@ -1359,7 +1421,7 @@
       <input type="password" id="admin-pw" placeholder="••••••••" autocomplete="current-password" />
       <div class="error-msg" id="login-err">Falsches Passwort.</div>
       <button class="btn-submit" onclick="adminLogin()">Einloggen</button>
-      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.019-α · @ Schmutzli and Santas Little Helpers</div>
+      <div style="margin-top:1.4rem;text-align:center;font-size:0.7rem;color:rgba(199,234,210,0.35);font-family:'IM Fell English',serif;font-style:italic;letter-spacing:0.06em;">CLv2.020-α · @ Schmutzli and Santas Little Helpers</div>
     </div>
   </div>
 </div>
@@ -1375,7 +1437,7 @@
         <option value="">— Kein Event —</option>
       </select>
       <span class="topbar-badge" id="count-badge">–</span>
-      <span class="topbar-version">CLv2.019-α</span>
+      <span class="topbar-version">CLv2.020-α</span>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btn-view-dashboard" onclick="setView('dashboard')">📊 Dashboard</button>
@@ -1935,7 +1997,7 @@
   <div class="status-popover-item" onclick="setStatus('')"><span class="badge badge-offen">Offen</span></div>
 </div>
 
-<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.019-α · @ Schmutzli and Santas Little Helpers</div>
+<div style="position:fixed;bottom:0.7rem;right:0.9rem;font-size:0.55rem;color:rgba(199,234,210,0.2);pointer-events:none;letter-spacing:0.08em;font-family:\'IM Fell English\',serif;font-style:italic;font-size:0.7rem;letter-spacing:0.04em">CLv2.020-α · @ Schmutzli and Santas Little Helpers</div>
 
 <script>
   const ADMIN_PASSWORD  = 'ichweissalles';
